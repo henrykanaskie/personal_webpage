@@ -3,9 +3,11 @@
 import { memo, useEffect, useId, useRef, useState } from "react";
 import { useIsDark } from "@/hooks/useIsDark";
 import { rasterDrawing, registerDrawing } from "@/lib/drawings";
+import { loadDrawing, type DrawingName } from "@/lib/drawingPaths";
 
 interface AnimatedSvgProps {
-  paths: string[];
+  /** Which drawing: its paths are fetched as it comes near the screen. */
+  drawing: DrawingName;
   size?: number | string;
   strokeWidth?: number;
   /** Drawing starts the first time this turns true, and never reverses. */
@@ -92,8 +94,44 @@ function wireTexture(dark: boolean): string {
 // globals.css) started by a single class change: it used to be one JS-driven
 // motion value per path, which on the CS page meant ~1,200 style writes a
 // frame, repeated every time a drawing scrolled out and back in.
-function AnimatedSvg({ paths, size = 240, strokeWidth = 0.8, drawn, rotate = 0, duration = 3 }: AnimatedSvgProps) {
+function AnimatedSvg({ drawing, size = 240, strokeWidth = 0.8, drawn: asked, rotate = 0, duration = 3 }: AnimatedSvgProps) {
   const wireId = `wire-${useId().replace(/:/g, "")}`;
+
+  // The paths arrive when the drawing comes within about a screen of view
+  // (or is asked to draw, whichever is first), never with the page.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (near || !el) return;
+    if (typeof IntersectionObserver === "undefined") return setNear(true);
+    const io = new IntersectionObserver((es) => es.some((e) => e.isIntersecting) && setNear(true), {
+      rootMargin: "100% 0px",
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+  const [paths, setPaths] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (paths || !(near || asked)) return;
+    let live = true;
+    loadDrawing(drawing).then(
+      (p) => live && setPaths(p),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [drawing, near, asked, paths]);
+  // The stroke transition needs the paths on the page undrawn for a frame
+  // before `.drawn` lands, or they'd appear already drawn.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    if (!paths) return;
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setMounted(true)));
+    return () => cancelAnimationFrame(id);
+  }, [paths]);
+  const drawn = asked && mounted;
   const dark = useIsDark();
   // the stroke pattern, tagged with the theme it was built for
   const [wire, setWire] = useState<{ dark: boolean; url: string } | null>(null);
@@ -136,6 +174,7 @@ function AnimatedSvg({ paths, size = 240, strokeWidth = 0.8, drawn, rotate = 0, 
 
   return (
     <div
+      ref={boxRef}
       style={{
         width: size,
         height: size,
@@ -161,7 +200,7 @@ function AnimatedSvg({ paths, size = 240, strokeWidth = 0.8, drawn, rotate = 0, 
           strokeLinejoin="round"
           style={{ "--draw-dur": `${duration}s` } as React.CSSProperties}
         >
-          {paths.map((path, index) => (
+          {paths?.map((path, index) => (
             <path key={index} d={path} pathLength={1} />
           ))}
         </g>

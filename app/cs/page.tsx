@@ -11,8 +11,6 @@ import PartsList from "@/components/PartsList";
 import { useIsDark } from "@/hooks/useIsDark";
 import { useContactForm } from "@/hooks/useContactForm";
 import { CS_SCROLL_KEY, EDUCATION } from "@/lib/site";
-import { rocketPaths } from "@/svgs/rocketPaths";
-import { cpuPaths } from "@/svgs/cpuPaths";
 import { ABOUT, EXPERIENCE, PROJECTS } from "./content";
 import SectionIndicator, { useSectionScroll } from "./SectionIndicator";
 import ResumeModal from "./ResumeModal";
@@ -146,8 +144,8 @@ export default function CSPage() {
       <section id="experience" style={{ scrollMarginTop: "80px" }} className="flex flex-col gap-12 md:gap-28 pb-[10vh]">
         <GlassTitle
           text="Experience"
-          svgPathsLeft={rocketPaths}
-          svgPathsRight={cpuPaths}
+          svgDrawingLeft="rocket"
+          svgDrawingRight="cpu"
           svgRotateLeft={5}
           svgRotateRight={10}
           svgOffsetLeft={{ x: 40, y: 35 }}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
 import AnimatedSvg from "./AnimatedSvg";
+import type { DrawingName } from "@/lib/drawingPaths";
 
 type Offset = { x?: number; y?: number };
 
@@ -13,8 +14,8 @@ type Offset = { x?: number; y?: number };
  */
 export default function GlassTitle({
   text,
-  svgPathsLeft = [],
-  svgPathsRight = [],
+  svgDrawingLeft,
+  svgDrawingRight,
   svgRotateLeft = 0,
   svgRotateRight = 0,
   svgOffsetLeft = { x: 0, y: 0 },
@@ -27,8 +28,8 @@ export default function GlassTitle({
   noWrap = false,
 }: {
   text: string;
-  svgPathsLeft?: string[];
-  svgPathsRight?: string[];
+  svgDrawingLeft?: DrawingName;
+  svgDrawingRight?: DrawingName;
   svgRotateLeft?: number;
   svgRotateRight?: number;
   svgOffsetLeft?: Offset;
@@ -61,7 +62,7 @@ export default function GlassTitle({
       className={`flex justify-center items-center pt-12 md:pt-18 pb-4 md:pb-8 select-none ${containerClassName ?? ""}`}
     >
       {/* Left drawing: overlaps into the text with a negative margin */}
-      {svgPathsLeft.length > 0 && (
+      {svgDrawingLeft && (
         <div
           className="pointer-events-none hidden md:flex items-center shrink-0"
           style={{
@@ -69,7 +70,7 @@ export default function GlassTitle({
             transform: `translate(${svgOffsetLeft.x ?? 0}px, ${svgOffsetLeft.y ?? 0}px)`,
           }}
         >
-          <AnimatedSvg paths={svgPathsLeft} size={svgSizeLeft} drawn={drawn} rotate={svgRotateLeft} />
+          <AnimatedSvg drawing={svgDrawingLeft} size={svgSizeLeft} drawn={drawn} rotate={svgRotateLeft} />
         </div>
       )}
 
@@ -87,7 +88,7 @@ export default function GlassTitle({
       </span>
 
       {/* Right drawing: overlaps into the text with a negative margin, mirrored */}
-      {svgPathsRight.length > 0 && (
+      {svgDrawingRight && (
         <div
           className="pointer-events-none hidden md:flex items-center shrink-0"
           style={{
@@ -95,7 +96,7 @@ export default function GlassTitle({
             transform: `scaleX(-1) translate(${svgOffsetRight.x ?? 0}px, ${svgOffsetRight.y ?? 0}px)`,
           }}
         >
-          <AnimatedSvg paths={svgPathsRight} size={svgSizeRight} drawn={drawn} rotate={svgRotateRight} />
+          <AnimatedSvg drawing={svgDrawingRight} size={svgSizeRight} drawn={drawn} rotate={svgRotateRight} />
         </div>
       )}
     </motion.div>
