@@ -1,18 +1,5 @@
 import type { InfoBoxProps } from "@/components/InfoBox";
 import type { Project, SvgConfig } from "@/components/ProjectCard";
-import { acclimatePaths } from "@/svgs/acclimatePaths";
-import { aggregateAnalyticsPaths } from "@/svgs/aggregateAnalyticsPaths";
-import { beePaths } from "@/svgs/beePaths";
-import { capMatchPaths } from "@/svgs/capMatchPaths";
-import { cpuPaths } from "@/svgs/cpuPaths";
-import { daimlerPaths } from "@/svgs/daimlerPaths";
-import { dronesPaths } from "@/svgs/dronesPaths";
-import { fpgaPaths } from "@/svgs/fpgaPaths";
-import { gptScratchPaths } from "@/svgs/gptScratchPaths";
-import { monteCarloPaths } from "@/svgs/monteCarloPaths";
-import { nnPaths } from "@/svgs/nnPaths";
-import { spriteRoomPaths } from "@/svgs/spriteRoomPaths";
-import { thrusterPaths } from "@/svgs/thrusterPaths";
 
 // ─── The CS page's words ────────────────────────────────────────────────────
 // Everything /cs says, separate from how it's laid out.
@@ -104,7 +91,7 @@ export const EXPERIENCE: InfoBoxProps[] = [
 // (both in the right column, so it sits top-right). Replace a card's `svgs`
 // entry with its own paths/size/offset when the drawing exists.
 const placeholderSvg: SvgConfig = {
-  paths: cpuPaths,
+  drawing: "cpu",
   corner: "top-right",
   size: 46,
   rotate: 6,
@@ -124,7 +111,7 @@ export const PROJECTS: Project[] = [
     },
     svgs: [
       {
-        paths: acclimatePaths,
+        drawing: "acclimate",
         corner: "top-left",
         size: 70,
         rotate: 0,
@@ -144,7 +131,7 @@ export const PROJECTS: Project[] = [
     },
     svgs: [
       {
-        paths: spriteRoomPaths,
+        drawing: "spriteRoom",
         corner: "top-right",
         size: 70,
         rotate: 0,
@@ -164,7 +151,7 @@ export const PROJECTS: Project[] = [
     },
     svgs: [
       {
-        paths: monteCarloPaths,
+        drawing: "monteCarlo",
         corner: "top-left",
         size: 70,
         rotate: 0,
@@ -184,7 +171,7 @@ export const PROJECTS: Project[] = [
     },
     svgs: [
       {
-        paths: gptScratchPaths,
+        drawing: "gptScratch",
         corner: "top-right",
         size: 70,
         rotate: 0,
@@ -204,7 +191,7 @@ export const PROJECTS: Project[] = [
     },
     svgs: [
       {
-        paths: capMatchPaths,
+        drawing: "capMatch",
         corner: "top-left",
         size: 70,
         rotate: 0,
@@ -276,7 +263,7 @@ export const PROJECTS: Project[] = [
     },
     svgs: [
       {
-        paths: aggregateAnalyticsPaths,
+        drawing: "aggregateAnalytics",
         corner: "top-left",
         size: 70,
         rotate: 0,

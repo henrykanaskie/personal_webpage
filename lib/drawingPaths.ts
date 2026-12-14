@@ -5,14 +5,23 @@
 // near the screen (`AnimatedSvg`), and shared by every copy of it.
 
 const loaders = {
+  acclimate: () => import("@/svgs/acclimatePaths").then((m) => m.acclimatePaths),
+  aggregateAnalytics: () => import("@/svgs/aggregateAnalyticsPaths").then((m) => m.aggregateAnalyticsPaths),
   bee: () => import("@/svgs/beePaths").then((m) => m.beePaths),
+  capMatch: () => import("@/svgs/capMatchPaths").then((m) => m.capMatchPaths),
   cpu: () => import("@/svgs/cpuPaths").then((m) => m.cpuPaths),
   daimler: () => import("@/svgs/daimlerPaths").then((m) => m.daimlerPaths),
   drones: () => import("@/svgs/dronesPaths").then((m) => m.dronesPaths),
   fpga: () => import("@/svgs/fpgaPaths").then((m) => m.fpgaPaths),
+  gptScratch: () => import("@/svgs/gptScratchPaths").then((m) => m.gptScratchPaths),
+  groundControl: () => import("@/svgs/groundControlPaths").then((m) => m.groundControlPaths),
+  groupStat: () => import("@/svgs/groupStatPaths").then((m) => m.groupStatPaths),
+  monteCarlo: () => import("@/svgs/monteCarloPaths").then((m) => m.monteCarloPaths),
   nn: () => import("@/svgs/nnPaths").then((m) => m.nnPaths),
   rocket: () => import("@/svgs/rocketPaths").then((m) => m.rocketPaths),
   sat: () => import("@/svgs/satPaths").then((m) => m.satPaths),
+  smallsh: () => import("@/svgs/smallshPaths").then((m) => m.smallshPaths),
+  spriteRoom: () => import("@/svgs/spriteRoomPaths").then((m) => m.spriteRoomPaths),
   thruster: () => import("@/svgs/thrusterPaths").then((m) => m.thrusterPaths),
 } satisfies Record<string, () => Promise<string[]>>;
 
