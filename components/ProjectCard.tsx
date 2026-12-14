@@ -461,7 +461,7 @@ export default function ProjectCard({
             }}
           >
             <span className="relative inline-block">
-              <span className="metal-text">{title}</span>
+              <span className="metal-text metal-small">{title}</span>
             </span>
           </h2>
 

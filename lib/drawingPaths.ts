@@ -12,6 +12,7 @@ const loaders = {
   fpga: () => import("@/svgs/fpgaPaths").then((m) => m.fpgaPaths),
   nn: () => import("@/svgs/nnPaths").then((m) => m.nnPaths),
   rocket: () => import("@/svgs/rocketPaths").then((m) => m.rocketPaths),
+  sat: () => import("@/svgs/satPaths").then((m) => m.satPaths),
   thruster: () => import("@/svgs/thrusterPaths").then((m) => m.thrusterPaths),
 } satisfies Record<string, () => Promise<string[]>>;
 

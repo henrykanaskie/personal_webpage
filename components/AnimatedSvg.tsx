@@ -63,8 +63,8 @@ function wireTexture(dark: boolean): string {
   const img = ctx.createImageData(W, H);
   // steel the film sits on, and how much colour it throws
   const base = dark ? [226, 223, 217] : [58, 56, 52];
-  const tint = dark ? 0.36 : 0.5;
-  const shade = dark ? 1 : 0.5; // on the light sheet the colour is darkened to stay legible
+  const tint = dark ? 0.58 : 0.66;
+  const shade = dark ? 1 : 0.56; // on the light sheet the colour is darkened to stay legible
   for (let py = 0; py < H; py++) {
     for (let px = 0; px < W; px++) {
       const x = px / TEX.scale, y = py / TEX.scale;

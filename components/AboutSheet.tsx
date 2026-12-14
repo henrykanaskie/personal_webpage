@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
+import AnimatedSvg from "@/components/AnimatedSvg";
 import GlassTitle from "@/components/GlassTitle";
 import { GlassLayers } from "@/lib/glass";
 import { LINKS } from "@/lib/site";
@@ -35,6 +37,15 @@ export default function AboutSheet({
   onEmail: () => void;
   onResume: () => void;
 }) {
+  // The satellite draws itself as the sheet rises, so the first screen shows
+  // what the paper is: an iridescent drawing, half on the paper, half seen
+  // through the card's frosted glass.
+  const [drawn, setDrawn] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setDrawn(true), 700);
+    return () => window.clearTimeout(t);
+  }, []);
+
   const buttons = [
     { label: "Email", onClick: onEmail },
     { label: "LinkedIn", href: LINKS.linkedin },
@@ -52,7 +63,16 @@ export default function AboutSheet({
         noWrap
       />
 
-      <motion.div {...rise(0)} className="w-full max-w-[1180px] px-3 md:px-6">
+      <motion.div {...rise(0)} className="relative w-full max-w-[1180px] px-3 md:px-6">
+        {/* behind the glass (z -1 in the sheet's stacking context), straddling
+            the card's top-right edge */}
+        <div
+          aria-hidden
+          className="pointer-events-none hidden md:block absolute"
+          style={{ right: "3%", top: 4, zIndex: -1 }}
+        >
+          <AnimatedSvg drawing="sat" size={56} drawn={drawn} rotate={-8} duration={4.5} />
+        </div>
         <div data-liquid className="glass-panel relative rounded-[28px] overflow-hidden">
           <GlassLayers />
 

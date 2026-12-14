@@ -30,7 +30,7 @@ export default function CardHeader({
         }}
       >
         <span className="relative inline-block">
-          <span className="metal-text">{title}</span>
+          <span className="metal-text metal-small">{title}</span>
         </span>
       </h2>
       <h3
