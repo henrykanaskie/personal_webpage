@@ -148,7 +148,7 @@ export const PROJECTS: Project[] = [
     techStack: "Python, PyTorch, NumPy",
     thumbnail: "/projects/gpt-scratch.webp",
     description:
-      "Transformer internals written by hand rather than imported: self-attention, multi-head attention, positional encoding, and layer, batch, and RMS normalization over a BPE tokenizer. Built up from a single neuron and backprop, so no layer of the stack stays a black box. In progress toward a full GPT.",
+      "Transformer internals written by hand rather than imported: self-attention, multi-head attention, positional encoding, and layer, batch, and RMS normalization over a BPE tokenizer. Built up from a single neuron and backprop to a working GPT, with a KV cache and grouped-query attention, that trains on Tiny Shakespeare and writes its own. No layer of the stack stays a black box.",
     links: {
       githubUrl: "https://github.com/henrykanaskie/gpt-scratch",
     },

@@ -88,8 +88,8 @@ export const parts: Part[] = [
     name: "Ground-Control",
     does: "Every repository on my disk with its git state, running agents and onboarding doc.",
     stack: "Node stdlib · Swift",
-    status: "FLIGHT",
-    completion: 0.9,
+    status: "QUALIFIED",
+    completion: 1,
     repo: "https://github.com/henrykanaskie/Ground-Control",
   },
   {
@@ -97,8 +97,8 @@ export const parts: Part[] = [
     name: "orchestrate",
     does: "Runs a team of Claude Code agents at a project as a dependency graph.",
     stack: "Node stdlib",
-    status: "FLIGHT",
-    completion: 0.9,
+    status: "QUALIFIED",
+    completion: 1,
     note: "private",
   },
   {
@@ -131,10 +131,10 @@ export const parts: Part[] = [
   {
     pn: "MDL-03",
     name: "gpt-scratch",
-    does: "Transformer internals written by hand, from a single neuron up toward a GPT.",
+    does: "Transformer internals written by hand, from a single neuron up to a GPT that trains and writes text.",
     stack: "Python · PyTorch",
-    status: "BREADBOARD",
-    completion: 0.4,
+    status: "QUALIFIED",
+    completion: 1,
     repo: "https://github.com/henrykanaskie/gpt-scratch",
   },
   {
