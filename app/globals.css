@@ -40,6 +40,9 @@
      chrome; the dark horizon and a soft cast shadow (no outline) carry it. */
   --chrome-type: linear-gradient(180deg, #f4f2ee 0%, #d3d0ca 22%, #a6a29b 41%, #5f5c57 51%, #4d4b46 55%, #7e7a74 67%, #bfbbb5 85%, #e8e5e0 100%);
   --chrome-edge: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.8)) drop-shadow(0 0.025em 0.035em rgba(40, 34, 28, 0.16));
+  /* Chrome lettering at card-heading size: the same metal, with a darker
+     sky, so the top half of each letter doesn't vanish into a light card. */
+  --chrome-type-small: linear-gradient(180deg, #7d7a74 0%, #57544f 36%, #2a2926 50%, #353330 57%, #5c5954 78%, #85817b 100%);
   /* Chrome wire for the line drawings: sky, horizon, ground (AnimatedSvg) */
   --wire-hi: #8d8a84;
   --wire-mid: #45433f;
@@ -97,6 +100,9 @@
   --body-fill: linear-gradient(135deg, rgba(248, 250, 255, 0.96) 0%, rgba(255, 248, 255, 0.93) 50%, rgba(248, 250, 255, 0.95) 100%);
   --chrome-type: linear-gradient(180deg, #fbfaf8 0%, #dedbd6 24%, #aeaaa3 42%, #6c6963 52%, #57544f 56%, #8b8780 68%, #cfcbc5 86%, #f3f1ed 100%);
   --chrome-edge: none;
+  /* Card-heading chrome: the horizon band lifted, so the middle of each
+     letter keeps its contrast on the dark glass. */
+  --chrome-type-small: linear-gradient(180deg, #ffffff 0%, #eeece8 28%, #cfccc6 46%, #98948e 53%, #aaa6a0 61%, #e0ddd8 82%, #f8f7f4 100%);
   --wire-hi: #f4f2ee;
   --wire-mid: #a3a09a;
   --wire-lo: #5f5d59;
@@ -139,6 +145,10 @@ body {
   -webkit-text-fill-color: transparent;
   text-shadow: none;
   filter: var(--chrome-edge);
+}
+
+.metal-text.metal-small {
+  background-image: var(--chrome-type-small) !important;
 }
 
 .metal-surface {

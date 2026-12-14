@@ -6,6 +6,7 @@ import { useInViewFromBelow } from "@/hooks/useInViewFromBelow";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useDrawOnView } from "@/hooks/useDrawOnView";
 import AnimatedSvg from "./AnimatedSvg";
+import type { DrawingName } from "@/lib/drawingPaths";
 import CardHeader from "./CardHeader";
 import { InfoBubble, VaporCloud, BubbleLayer, useInfoBubble, type BubbleInfo } from "./InfoBubble";
 import { GlassCard } from "@/lib/glass";
@@ -17,7 +18,7 @@ export interface InfoBoxProps {
   company: string;
   role: string;
   description: string;
-  svgPaths: string[];
+  svgDrawing: DrawingName;
   svgSize?: number;
   svgDrawDuration?: number;
   extraInfo?: BubbleInfo;
@@ -33,7 +34,7 @@ export default function InfoBox({
   company,
   role,
   description,
-  svgPaths,
+  svgDrawing,
   svgSize = 80,
   svgDrawDuration = 3,
   extraInfo,
@@ -93,7 +94,7 @@ export default function InfoBox({
             zIndex: 0,
           }}
         >
-          <AnimatedSvg paths={svgPaths} size={svgSize} drawn={drawn} rotate={svgRotate} duration={svgDrawDuration} />
+          <AnimatedSvg drawing={svgDrawing} size={svgSize} drawn={drawn} rotate={svgRotate} duration={svgDrawDuration} />
         </motion.div>
 
         <GlassCard refractionSide={isLeft ? "left" : "right"} className="p-5 md:p-10 lg:p-12">

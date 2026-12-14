@@ -34,7 +34,7 @@ export const EXPERIENCE: InfoBoxProps[] = [
     role: "Commercial Vehicles",
     description:
       "I'm joining Daimler Truck North America, the company behind Freightliner, as an intern. It's early, so this entry is short on purpose: I'll write it up properly once there's work here I can talk about.",
-    svgPaths: daimlerPaths,
+    svgDrawing: "daimler",
     svgSize: 70,
     svgDrawDuration: 5,
     svgOffset: { x: 50, y: -30 },
@@ -46,7 +46,7 @@ export const EXPERIENCE: InfoBoxProps[] = [
     role: "Embedded Systems & Full-Stack",
     description:
       "I worked on a small team writing embedded C and C++ for anti-drone defense systems. The codebase had grown organically and needed serious cleanup: I refactored the core modules to be properly modular, which made a real difference in how fast the team could move. I also rebuilt the Python test infrastructure from scratch because the old one was slow and required too much manual babysitting. The most fun part was building a full-stack GUI in React and Flask that gave operators real-time control over power, tracking, and logging during test runs: something that previously meant running a bunch of scripts by hand.",
-    svgPaths: dronesPaths,
+    svgDrawing: "drones",
     svgSize: 60,
     svgDrawDuration: 3,
     extraInfo: {
@@ -64,7 +64,7 @@ export const EXPERIENCE: InfoBoxProps[] = [
     role: "Signal Processing & ML",
     description:
       "I split my time between the thruster side and the biomedical side of the lab, doing ML and signal processing work on both. A big chunk of it was building pipelines to extract clean signals from really noisy sensor data: plasma environments are brutal for that. On the modeling side, I worked on predictive models trained on large experimental datasets. One of the more interesting problems was automating capacitor tuning for RF plasma systems using Google OR-tools, replacing a slow manual process with something that ran dynamically and maximized power coupling in real time.",
-    svgPaths: thrusterPaths,
+    svgDrawing: "thruster",
     svgDrawDuration: 6,
     svgSize: 75,
     svgRotate: 45,
@@ -84,7 +84,7 @@ export const EXPERIENCE: InfoBoxProps[] = [
     role: "FPGA & DSP Engineering",
     description:
       "The lab works on precision sensing at the micro and nano scale, and my job was building the FPGA-based DSP system that let them actually measure the signals they cared about. Nano-ampere acquisition was something the lab hadn't been able to do before, and getting there meant writing VHDL modules, building thorough testbenches, and then integrating artificial damping algorithms through Hardware-in-the-Loop testing with Moku instrumentation to get the sensors stable enough to trust.",
-    svgPaths: fpgaPaths,
+    svgDrawing: "fpga",
     svgSize: 65,
     svgOffset: { x: -45, y: 10 },
     svgDrawDuration: 4,
@@ -178,7 +178,7 @@ export const PROJECTS: Project[] = [
     techStack: "Python, PyTorch, NumPy",
     thumbnail: "/projects/gpt-scratch.webp",
     description:
-      "Transformer internals written by hand rather than imported: self-attention, multi-head attention, positional encoding, and layer, batch, and RMS normalization over a BPE tokenizer. Built up from a single neuron and backprop, so no layer of the stack stays a black box. In progress toward a full GPT.",
+      "Transformer internals written by hand rather than imported: self-attention, multi-head attention, positional encoding, and layer, batch, and RMS normalization over a BPE tokenizer. Built up from a single neuron and backprop to a working GPT, with a KV cache and grouped-query attention, that trains on Tiny Shakespeare and writes its own. No layer of the stack stays a black box.",
     links: {
       githubUrl: "https://github.com/henrykanaskie/gpt-scratch",
     },
@@ -237,7 +237,7 @@ export const PROJECTS: Project[] = [
     },
     svgs: [
       {
-        paths: beePaths,
+        drawing: "bee",
         corner: "top-left",
         size: 75,
         rotate: -10,
@@ -257,7 +257,7 @@ export const PROJECTS: Project[] = [
     },
     svgs: [
       {
-        paths: nnPaths,
+        drawing: "nn",
         corner: "top-right",
         size: 60,
         rotate: 0,

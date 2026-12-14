@@ -5,6 +5,7 @@ import { motion, useInView, AnimatePresence } from "framer-motion";
 import { useInViewFromBelow } from "@/hooks/useInViewFromBelow";
 import { useDrawOnView } from "@/hooks/useDrawOnView";
 import AnimatedSvg from "./AnimatedSvg";
+import type { DrawingName } from "@/lib/drawingPaths";
 import {
   VaporCloud,
   BubbleLayer,
@@ -25,7 +26,7 @@ import { rise, settle, leave } from "@/lib/motion";
 type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
 export interface SvgConfig {
-  paths: string[];
+  drawing: DrawingName;
   size?: number;
   rotate?: number;
   offset?: { x?: number; y?: number };
@@ -440,7 +441,7 @@ export default function ProjectCard({
             }}
           >
             <AnimatedSvg
-              paths={svg.paths}
+              drawing={svg.drawing}
               size={svg.size ?? 60}
               drawn={drawn}
               rotate={svg.rotate ?? 0}
@@ -460,7 +461,7 @@ export default function ProjectCard({
             }}
           >
             <span className="relative inline-block">
-              <span className="metal-text">{title}</span>
+              <span className="metal-text metal-small">{title}</span>
             </span>
           </h2>
 

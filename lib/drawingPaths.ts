@@ -1,0 +1,32 @@
+// ─── Line drawings' path data, loaded on demand ─────────────────────────────
+// The drawings are about 4MB of path strings. Imported statically they went
+// out twice with the CS page (in its HTML and in its JS) before anything was
+// interactive. Each is now its own chunk, fetched when the drawing comes
+// near the screen (`AnimatedSvg`), and shared by every copy of it.
+
+const loaders = {
+  bee: () => import("@/svgs/beePaths").then((m) => m.beePaths),
+  cpu: () => import("@/svgs/cpuPaths").then((m) => m.cpuPaths),
+  daimler: () => import("@/svgs/daimlerPaths").then((m) => m.daimlerPaths),
+  drones: () => import("@/svgs/dronesPaths").then((m) => m.dronesPaths),
+  fpga: () => import("@/svgs/fpgaPaths").then((m) => m.fpgaPaths),
+  nn: () => import("@/svgs/nnPaths").then((m) => m.nnPaths),
+  rocket: () => import("@/svgs/rocketPaths").then((m) => m.rocketPaths),
+  sat: () => import("@/svgs/satPaths").then((m) => m.satPaths),
+  thruster: () => import("@/svgs/thrusterPaths").then((m) => m.thrusterPaths),
+} satisfies Record<string, () => Promise<string[]>>;
+
+export type DrawingName = keyof typeof loaders;
+
+const cache = new Map<DrawingName, Promise<string[]>>();
+
+export function loadDrawing(name: DrawingName): Promise<string[]> {
+  let p = cache.get(name);
+  if (!p) {
+    p = loaders[name]();
+    // a failed fetch can be tried again the next time it's asked for
+    p.catch(() => cache.delete(name));
+    cache.set(name, p);
+  }
+  return p;
+}
