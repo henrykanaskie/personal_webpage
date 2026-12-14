@@ -3,7 +3,6 @@
 import { memo, useEffect, useId, useRef, useState } from "react";
 import { useIsDark } from "@/hooks/useIsDark";
 import { rasterDrawing, registerDrawing } from "@/lib/drawings";
-import { loadDrawing, type DrawingName } from "@/lib/drawingPaths";
 
 interface AnimatedSvgProps {
   /** Which drawing: its paths are fetched as it comes near the screen. */

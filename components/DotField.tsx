@@ -975,18 +975,6 @@ export default function DotField() {
         if (revealAt && !toneOnly && now - revealAt > REVEAL_MS) {
           toneOnly = true;
           document.documentElement.classList.add("paper-glass");
-          // On a fresh load the configure wave has run its course under the
-          // CSS paper before the canvas was in, so nobody saw it. Once the
-          // canvas is all the way in, a ripple goes out from the page's title
-          // instead: the first thing the paper does is answer the name.
-          if (!reduced && introT > 1.2) {
-            const title = document.querySelector("main .metal-text")?.getBoundingClientRect();
-            const onScreen = title && title.bottom > 0 && title.top < window.innerHeight;
-            ripple = onScreen
-              ? { x: title.left + title.width / 2, y: title.top + title.height / 2, t: 0 }
-              : { x: w / 2, y: window.innerHeight * 0.35, t: 0 };
-            busy = true;
-          }
         }
 
         // With nothing moving, the last frame stays on screen and the loop sleeps
