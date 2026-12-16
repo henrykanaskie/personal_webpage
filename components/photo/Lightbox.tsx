@@ -299,8 +299,10 @@ export default function Lightbox({
                 src={photo.src}
                 alt={photo.alt ?? `${item.sectionTitle} photograph ${index + 1}`}
                 fill
-                sizes="(min-width: 1024px) 75vw, 100vw"
-                quality={90}
+                // The original file, not Next's optimizer: that re-encodes to WebP at quality 75
+                // (90 isn't in Next 16's allowed qualities) and drops the colour profile, which
+                // blocked up skies and shifted the colours. The originals are already capped at 2400px.
+                unoptimized
                 style={{ objectFit: "cover" }}
                 priority
               />
@@ -363,7 +365,7 @@ export default function Lightbox({
         </motion.div>
       )}
 
-      {/* Warm the cache for the neighbours; same sizes/quality as the main image so the browser picks the same file */}
+      {/* Warm the cache for the neighbours; unoptimized like the main image so the browser fetches the same file */}
       <div aria-hidden style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", opacity: 0, pointerEvents: "none" }}>
         {[index - 1, index + 1]
           .filter((i) => i >= 0 && i < items.length)
@@ -374,8 +376,7 @@ export default function Lightbox({
               alt=""
               width={items[i].photo.width}
               height={items[i].photo.height}
-              sizes="(min-width: 1024px) 75vw, 100vw"
-              quality={90}
+              unoptimized
               loading="eager"
             />
           ))}
