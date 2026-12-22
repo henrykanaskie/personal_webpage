@@ -7,7 +7,8 @@ import { motion } from "framer-motion";
 import { PhotographyFilmStripNav } from "./PhotographyFilmStripNav";
 import FeedbackToggle from "./photo/FeedbackToggle";
 import { photoTheme } from "./photo/utils";
-import { runThemeTransition } from "@/lib/themeTransition";
+import { runThemeTransition, warmTheme } from "@/lib/themeTransition";
+import { whenIdle } from "@/lib/idle";
 import { photo } from "@/lib/tokens";
 import { CS_SECTIONS, rememberCsSection, sectionLabel, type CsSection } from "@/lib/site";
 import { spill } from "@/lib/spill";
@@ -221,6 +222,9 @@ export default function Header() {
     mediaQuery.addEventListener("change", handleChange);
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, []);
+
+  // The other theme's pictures, once this page has gone quiet
+  useEffect(() => whenIdle(warmTheme), [pathname, isDark]);
 
   // The switch itself is the plate assembly (lib/themeTransition),
   // which starts from the toggle that was pressed.

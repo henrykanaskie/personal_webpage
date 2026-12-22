@@ -1,6 +1,7 @@
 "use client";
 
 import Modal, { CloseButton } from "./Modal";
+import { useIsDark } from "@/hooks/useIsDark";
 import type { useContactForm } from "@/hooks/useContactForm";
 import type { ContactField } from "@/lib/contact";
 import { spill } from "@/lib/spill";
@@ -13,14 +14,13 @@ const FIELDS: { field: ContactField; label: string; capitalize: boolean }[] = [
 ];
 
 export default function ContactModal({
-  isDark,
   form,
   onClose,
 }: {
-  isDark: boolean;
   form: ReturnType<typeof useContactForm>;
   onClose: () => void;
 }) {
+  const isDark = useIsDark();
   const { values, update, status, error, fieldErrors, focused, focusProps, honeypotProps, submit } = form;
 
   const fieldStyle = (field: ContactField): React.CSSProperties => ({
@@ -35,7 +35,7 @@ export default function ContactModal({
   });
 
   return (
-    <Modal isDark={isDark} onClose={onClose} className="max-w-lg">
+    <Modal onClose={onClose} className="max-w-lg">
       <div className="relative z-[1] flex justify-between items-center p-6 pb-0">
         <span className="relative inline-block">
           <span

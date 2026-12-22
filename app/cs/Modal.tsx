@@ -1,21 +1,21 @@
 "use client";
 
+import { useIsDark } from "@/hooks/useIsDark";
 import { GlassLayers } from "@/lib/glass";
 import { spill } from "@/lib/spill";
 
 /** A glass sheet over a blurred, dimmed page. Clicking outside the sheet closes it. */
 export default function Modal({
-  isDark,
   onClose,
   className,
   children,
 }: {
-  isDark: boolean;
   onClose: () => void;
   /** Sizing for the sheet, e.g. its max width. */
   className: string;
   children: React.ReactNode;
 }) {
+  const isDark = useIsDark();
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div

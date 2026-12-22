@@ -8,7 +8,6 @@ import AboutSheet from "@/components/AboutSheet";
 import ProjectCard from "@/components/ProjectCard";
 import EducationCard from "@/components/EducationCard";
 import PartsList from "@/components/PartsList";
-import { useIsDark } from "@/hooks/useIsDark";
 import { useContactForm } from "@/hooks/useContactForm";
 import { CS_SCROLL_KEY, EDUCATION } from "@/lib/site";
 import { ABOUT, EXPERIENCE, PROJECTS } from "./content";
@@ -78,7 +77,6 @@ function ScrollHint({ hidden }: { hidden: boolean }) {
 }
 
 export default function CSPage() {
-  const isDark = useIsDark();
   const { active, hasScrolled, fillRef } = useSectionScroll();
 
   const [resumeOpen, setResumeOpen] = useState(false);
@@ -114,7 +112,7 @@ export default function CSPage() {
 
   return (
     <div>
-      <SectionIndicator active={active} fillRef={fillRef} isDark={isDark} />
+      <SectionIndicator active={active} fillRef={fillRef} />
 
       {/* ── About ──────────────────────────────────────────────────────── */}
       <motion.section
@@ -134,8 +132,8 @@ export default function CSPage() {
           onResume={() => setResumeOpen(true)}
         />
         <ScrollHint hidden={hasScrolled} />
-        {resumeOpen && <ResumeModal isDark={isDark} onClose={() => setResumeOpen(false)} />}
-        {emailOpen && <ContactModal isDark={isDark} form={contact} onClose={() => setEmailOpen(false)} />}
+        {resumeOpen && <ResumeModal onClose={() => setResumeOpen(false)} />}
+        {emailOpen && <ContactModal form={contact} onClose={() => setEmailOpen(false)} />}
       </motion.section>
 
       <SectionDivider />
