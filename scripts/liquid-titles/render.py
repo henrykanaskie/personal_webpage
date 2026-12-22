@@ -153,8 +153,7 @@ if not only or 'cards' in only:
     meta["cards"]={"sheet":[e(wide),e(high)],"top":round(.496+CAP*SIZE/2-UP,4),"height":TALL,"margin":M,
         "words":{w:[e(x),e(y),e(cut[w][0].shape[1])] for w,(x,y) in sorted(at.items())}}
 if not only or 'controls' in only:
-    FACE={'light':[(0,.03),(.10,.05),(.16,.42),(.22,.03),(.36,.012),(.5,.012),(.66,.016),(.74,.06),(.81,.85),(.88,1.25),(.94,.20),(1,.06)],
-          'dark':[(0,.40),(.12,.85),(.20,.55),(.255,.07),(.33,.60),(.5,.76),(.67,.86),(.745,.10),(.82,.95),(.9,1.25),(1,.8)]}
+    FACE=[(0,.40),(.12,.85),(.20,.55),(.255,.07),(.33,.60),(.5,.76),(.67,.86),(.745,.10),(.82,.95),(.9,1.25),(1,.8)]      # the room a pill's face sees
     E=420; m=round(.06*E)
     def inside(w,h,r):                                      # distance in from a rounded box's edge, in em
         Y,X=np.mgrid[0:round(h*E)+2*m,0:round(w*E)+2*m].astype('f4'); X=abs((X-m+.5)/E-w/2)-w/2+r; Y=abs((Y-m+.5)/E-h/2)-h/2+r
@@ -165,13 +164,13 @@ if not only or 'controls' in only:
     pill=(dome(d,b)+.045*(1-(1-np.clip(d/.5,0,1))**2)+.006*noise(d.shape,.5*E,9)*np.clip(d/.3,0,1)**2)*(d>0)
     d2=inside(1,1,.5); bead=dome(d2,.5)*(d2>0)
     d3=inside(3,3,.45); t=.0875; tube=np.clip(1-((d3-t)/t)**2,0,1)**.5*t*1.25*(1+.10*noise(d3.shape,.5*E,5)); on=(d3>0)&(d3<2*t)
+    a=shot(pill,d>0,E,ppe=176,spp=96,stops=FACE,small=True); k=round(m/E*176); a=a[k:k+176,k:k+528]
+    # CSS cuts the pill's outline: carry the metal past its own soft edge, so no gap shows there
+    a=np.dstack([cv2.inpaint(a[...,:3].copy(),(a[...,3]<252).astype('u1'),3,cv2.INPAINT_TELEA),np.full(a.shape[:2],255,'u1')])
+    x=np.arange(144)/176; fade=1-np.clip((x-.5)/.28,0,1); fade=(fade*fade*(3-2*fade))[None]
+    l=a[:,:144].copy(); l[...,3]=(l[...,3]*fade).astype('u1'); q=a[:,-144:].copy(); q[...,3]=(q[...,3]*fade[:,::-1]).astype('u1')
+    save('pill-left.webp',l,88); save('pill-right.webp',q,88); save('pill-middle.webp',a[:,132:396],88)
     for t in ('light','dark'):
-        a=shot(pill,d>0,E,ppe=176,spp=96,stops=FACE[t],small=True); k=round(m/E*176); a=a[k:k+176,k:k+528]
-        # CSS cuts the pill's outline: carry the metal past its own soft edge, so no gap shows there
-        a=np.dstack([cv2.inpaint(a[...,:3].copy(),(a[...,3]<252).astype('u1'),3,cv2.INPAINT_TELEA),np.full(a.shape[:2],255,'u1')])
-        x=np.arange(144)/176; fade=1-np.clip((x-.5)/.28,0,1); fade=(fade*fade*(3-2*fade))[None]
-        l=a[:,:144].copy(); l[...,3]=(l[...,3]*fade).astype('u1'); q=a[:,-144:].copy(); q[...,3]=(q[...,3]*fade[:,::-1]).astype('u1')
-        save(f'pill-left-{t}.webp',l,88); save(f'pill-right-{t}.webp',q,88); save(f'pill-middle-{t}.webp',a[:,132:396],88)
         save(f'bead-{t}.webp',trim(shot(bead,d2>0,E,ppe=64,spp=96,dark=t=='dark',small=True),64),90)
         save(f'frame-{t}.webp',trim(shot(tube*on,on,E,ppe=160,spp=96,dark=t=='dark'),160),86)
         print('DONE controls',t,flush=True)
