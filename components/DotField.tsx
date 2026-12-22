@@ -980,7 +980,7 @@ export default function DotField() {
           // canvas is all the way in, a ripple goes out from the page's title
           // instead: the first thing the paper does is answer the name.
           if (!reduced && introT > 1.2) {
-            const title = document.querySelector("main .metal-text")?.getBoundingClientRect();
+            const title = document.querySelector("main .metal-text, main .liquid-title")?.getBoundingClientRect();
             const onScreen = title && title.bottom > 0 && title.top < window.innerHeight;
             ripple = onScreen
               ? { x: title.left + title.width / 2, y: title.top + title.height / 2, t: 0 }
