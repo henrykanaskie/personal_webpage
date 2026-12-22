@@ -48,10 +48,10 @@ export default function MiniFlight({
     const rand = rng(8675309);
     return prints.map((p, i) => {
       // Screen positions (fractions of the panel from its centre). The title and chapter links
-      // run across the middle, so prints keep to the band above or below it, or to the far sides.
+      // run across the middle, nearly the panel's full width, so prints keep to the band above or below.
       const x = (rand() - 0.5) * 0.9;
       let y = (rand() - 0.5) * 0.9;
-      if (Math.abs(x) < 0.34 && Math.abs(y) < 0.2) y = Math.sign(y || 1) * (0.2 + rand() * 0.2);
+      if (Math.abs(y) < 0.2) y = Math.sign(y || 1) * (0.2 + rand() * 0.2);
       return {
         x,
         y,

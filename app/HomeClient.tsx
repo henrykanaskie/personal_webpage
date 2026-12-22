@@ -9,6 +9,7 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import GlassTitle from "@/components/GlassTitle";
 import { CS_SECTIONS, rememberCsSection, sectionLabel } from "@/lib/site";
 import MiniFlight, { type MiniPrint } from "@/components/photo/MiniFlight";
+import PhotoTitle from "@/components/photo/PhotoTitle";
 import { photoTheme } from "@/components/photo/utils";
 import { GRAIN } from "@/components/PhotographyBackground";
 import { spill } from "@/lib/spill";
@@ -66,6 +67,7 @@ function PhotoSide({
   isMobile,
   prints,
   chapters,
+  covers,
   onGo,
 }: {
   active: boolean;
@@ -73,6 +75,7 @@ function PhotoSide({
   isMobile: boolean;
   prints: MiniPrint[];
   chapters: { id: string; title: string }[];
+  covers: string[];
   onGo: (chapter?: string) => void;
 }) {
   const t = photoTheme(isDark);
@@ -95,7 +98,7 @@ function PhotoSide({
       />
 
       {/* Name */}
-      <div style={{ position: "absolute", top: "calc(50% - 70px)", left: "50%", transform: "translate(-50%,-50%)", whiteSpace: "nowrap" }}>
+      <div style={{ position: "absolute", top: isMobile ? "calc(50% - 15vw)" : "calc(50% - max(70px, 6.2vw))", left: "50%", transform: "translate(-50%,-50%)", whiteSpace: "nowrap" }}>
         <p
           style={{
             color: t.sub,
@@ -113,21 +116,8 @@ function PhotoSide({
       </div>
 
       {/* Title */}
-      <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)", whiteSpace: "nowrap" }}>
-        <h1
-          style={{
-            margin: 0,
-            fontFamily: "var(--font-elevated)",
-            fontWeight: 300,
-            fontSize: isMobile ? "clamp(2rem, 10vw, 3.4rem)" : "clamp(2.8rem, 5.2vw, 5rem)",
-            letterSpacing: "-0.035em",
-            lineHeight: 1,
-            color: t.ink,
-            textShadow: halo,
-          }}
-        >
-          Photography
-        </h1>
+      <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)" }}>
+        <PhotoTitle text="Photography" covers={covers} isDark={isDark} ink={t.ink} fontSize={isMobile ? "15vw" : "clamp(2.8rem, min(7.2vw, 20vh), 12rem)"} />
       </div>
 
       {/* Chapters, mirroring the CS half's sections: hidden on mobile */}
@@ -135,7 +125,7 @@ function PhotoSide({
         <div
           style={{
             position: "absolute",
-            top: "calc(50% + 72px)",
+            top: "calc(50% + max(72px, 6.4vw))",
             left: "50%",
             transform: "translate(-50%,-50%)",
             display: "flex",
@@ -268,7 +258,7 @@ function CSSide({
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 
-export default function HomeClient({ prints, chapters }: { prints: MiniPrint[]; chapters: { id: string; title: string }[] }) {
+export default function HomeClient({ prints, chapters, covers }: { prints: MiniPrint[]; chapters: { id: string; title: string }[]; covers: string[] }) {
   const [hovered, setHovered] = useState<"left" | "right" | null>(null);
   const isMobile = !!useIsMobile();
   const isDark = useIsDark();
@@ -352,6 +342,7 @@ export default function HomeClient({ prints, chapters }: { prints: MiniPrint[]; 
           isMobile={isMobile}
           prints={prints}
           chapters={chapters}
+          covers={covers}
           onGo={(chapter) => go("left", chapter)}
         />
       </motion.div>
