@@ -41,7 +41,7 @@ function SplitIcon({
 // ─── Theme toggle ─────────────────────────────────────────────────────────────
 
 // On the CS side the toggle sits on chrome, so it takes the chrome's ink (--metal-ink).
-const CS_TOGGLE_INK = "#1b1a17";
+const CS_TOGGLE_INK = "var(--metal-ink)";
 const PHOTO_TOGGLE_HOVER = { light: "rgba(30,27,25,0.06)", dark: "rgba(255,255,255,0.08)" };
 
 function ThemeToggleButton({
@@ -92,30 +92,18 @@ function ThemeToggleButton({
               transition={{ duration: 0.5, ease: "easeInOut" }}
             />
           </mask>
-          {isDark && (
+          {isDark && photoMode && (
             <linearGradient id={`${maskId}-grad`} x1="0" y1="0" x2="1" y2="1">
-              {photoMode ? (
-                <>
-                  <stop offset="0%" stopColor="rgb(218, 198, 228)" />
-                  <stop offset="50%" stopColor="rgb(210, 188, 222)" />
-                  <stop offset="100%" stopColor="rgb(218, 198, 228)" />
-                </>
-              ) : (
-                <>
-                  <stop offset="0%" stopColor="rgba(220,225,255,0.95)" />
-                  <stop offset="25%" stopColor="rgba(245,220,250,0.9)" />
-                  <stop offset="50%" stopColor="rgba(220,240,255,0.95)" />
-                  <stop offset="75%" stopColor="rgba(250,225,245,0.9)" />
-                  <stop offset="100%" stopColor="rgba(225,230,255,0.95)" />
-                </>
-              )}
+              <stop offset="0%" stopColor="rgb(218, 198, 228)" />
+              <stop offset="50%" stopColor="rgb(210, 188, 222)" />
+              <stop offset="100%" stopColor="rgb(218, 198, 228)" />
             </linearGradient>
           )}
         </defs>
         <motion.circle
           cx="12"
           cy="12"
-          fill={isDark ? `url(#${maskId}-grad)` : ink}
+          fill={isDark && photoMode ? `url(#${maskId}-grad)` : ink}
           mask={`url(#${maskId})`}
           initial={false}
           animate={{ r: isDark ? 5 : 9 }}

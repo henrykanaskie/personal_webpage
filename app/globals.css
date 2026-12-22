@@ -47,14 +47,23 @@
   --wire-hi: #8d8a84;
   --wire-mid: #45433f;
   --wire-lo: #1f1e1c;
-  /* Satin chrome, as a surface (pills, knobs). */
-  --metal-surface:
-    radial-gradient(120% 70% at 30% 0%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 55%),
-    linear-gradient(180deg, #ffffff 0%, #e6e4e0 20%, #cbc8c2 44%, #9a968f 58%, #75716b 62%, #a9a59f 75%, #dfdcd6 91%, #f8f6f2 100%);
-  --metal-rim:
-    inset 0 0 0 1px rgba(46, 38, 28, 0.22), inset 0 1.5px 0 #fff, inset 0 -2px 2px rgba(255, 255, 255, 0.6),
-    inset 0 -10px 16px -10px rgba(60, 48, 36, 0.35);
-  --metal-ink: #1b1a17;
+  /* Liquid chrome, as a surface (pills, knobs): the titles' metal, path traced
+     (scripts/liquid-titles). A pill is its two ends, sized by its height, over a
+     middle that stretches, so any width works. Black metal on the light sheet,
+     bright on the dark, like the titles; --metal-ink is the label's ink on it. */
+  --pill-black:
+    url(/titles/pill-left-light.webp) left / auto 100% no-repeat, url(/titles/pill-right-light.webp) right / auto 100% no-repeat,
+    url(/titles/pill-middle-light.webp) center / 100% 100% no-repeat #191817;
+  --pill-bright:
+    url(/titles/pill-left-dark.webp) left / auto 100% no-repeat, url(/titles/pill-right-dark.webp) right / auto 100% no-repeat,
+    url(/titles/pill-middle-dark.webp) center / 100% 100% no-repeat #dcd8d1;
+  --metal-surface: var(--pill-black);
+  --metal-current: var(--pill-bright);
+  --metal-ink: #f7f5f1;
+  --metal-ink-current: #1b1a17;
+  --metal-press: 0 1px 2px rgba(0, 0, 0, 0.7);
+  --metal-press-current: 0 1px 0 rgba(255, 255, 255, 0.7);
+  --metal-glint: rgba(255, 255, 255, 0.4);
 
   /* Glass reads as glass through its fill, rim and light, not blur: panels carry
      no backdrop-filter (it was the single biggest scroll cost). */
@@ -93,8 +102,14 @@
   --ink-3: rgba(238, 240, 244, 0.4);
   --hair: rgba(238, 240, 244, 0.1);
 
-  /* The chrome is a material, not a theme colour: it stays the same satin
-     chrome on the dark sheet, with the same dark ink pressed into it. */
+  --metal-surface: var(--pill-bright);
+  --metal-current: var(--pill-black);
+  --metal-ink: #1b1a17;
+  --metal-ink-current: #f7f5f1;
+  --metal-press: 0 1px 0 rgba(255, 255, 255, 0.7);
+  --metal-press-current: 0 1px 2px rgba(0, 0, 0, 0.7);
+  --metal-glint: rgba(255, 255, 255, 0.75);
+
   --title-ink: #efede9;
   --body-ink: rgba(248, 250, 255, 0.94);
   --body-fill: linear-gradient(135deg, rgba(248, 250, 255, 0.96) 0%, rgba(255, 248, 255, 0.93) 50%, rgba(248, 250, 255, 0.95) 100%);
@@ -210,13 +225,13 @@ body {
   isolation: isolate;
   overflow: hidden;
   background: var(--metal-surface);
-  box-shadow: var(--metal-rim), 0 1px 2px rgba(40, 30, 20, 0.14), 0 14px 30px -12px rgba(40, 30, 20, 0.34);
+  box-shadow: 0 1px 2px rgba(40, 30, 20, 0.2), 0 14px 30px -12px rgba(40, 30, 20, 0.4);
   color: var(--metal-ink);
   -webkit-text-fill-color: var(--metal-ink);
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+  text-shadow: var(--metal-press);
 }
 .dark .metal-surface {
-  box-shadow: var(--metal-rim), 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 30px -12px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 30px -12px rgba(0, 0, 0, 0.75);
 }
 /* A glint crosses the chrome on hover, like light moving over a knob. */
 .metal-surface::after {
@@ -225,7 +240,7 @@ body {
   inset: -20% auto -20% 0;
   width: 45%;
   z-index: -1;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.75) 50%, rgba(255, 255, 255, 0));
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), var(--metal-glint) 50%, rgba(255, 255, 255, 0));
   transform: translateX(-160%) skewX(-18deg);
   opacity: 0;
   pointer-events: none;
@@ -285,21 +300,17 @@ body {
   transform: translateY(1px);
 }
 
-/* Every control is chrome, so "you are here" can't be the material. The current
-   item is the same chrome pressed into its socket: the light flips to the lower
-   half, the rim shadow moves inside, and a small ink dot sits under the label. */
+/* Every control is chrome, so "you are here" is the other chrome: the current
+   item is bright metal on the light sheet and black on the dark, pressed into its
+   socket (an inner shadow), with a small ink dot under the label. */
 .metal-surface.is-current {
-  background:
-    radial-gradient(120% 70% at 50% 100%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%),
-    linear-gradient(180deg, #8e8a83 0%, #b3afa8 22%, #d4d1cb 48%, #e9e7e2 70%, #f7f5f1 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(46, 38, 28, 0.3), inset 0 2px 5px rgba(40, 32, 24, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.8),
-    0 1px 0 rgba(255, 255, 255, 0.5);
+  --metal-ink: var(--metal-ink-current);
+  background: var(--metal-current);
+  text-shadow: var(--metal-press-current);
+  box-shadow: inset 0 2px 5px rgba(20, 16, 12, 0.5), 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 .dark .metal-surface.is-current {
-  box-shadow:
-    inset 0 0 0 1px rgba(46, 38, 28, 0.3), inset 0 2px 5px rgba(40, 32, 24, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.8),
-    0 1px 0 rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 .metal-surface.is-current::before {
   content: "";
@@ -314,13 +325,28 @@ body {
   z-index: 1;
 }
 
-/* A chrome bead: the section index on the CS page. */
+/* A bead of the same metal: the section index on the CS page. */
 .metal-bead {
   border-radius: 50%;
-  background:
-    radial-gradient(60% 60% at 35% 28%, #fff, rgba(255, 255, 255, 0) 70%),
-    linear-gradient(180deg, #f4f2ee 0%, #bdb9b2 45%, #6f6b65 58%, #b9b5ae 78%, #efece7 100%);
-  box-shadow: inset 0 0 0 0.5px rgba(46, 38, 28, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+  background: url(/titles/bead-light.webp) center / 100% 100% no-repeat;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.dark .metal-bead {
+  background-image: url(/titles/bead-dark.webp);
+}
+
+/* A tube of the same metal round a picture (the portrait): the corners keep
+   their shape and the sides stretch. */
+.metal-frame {
+  border-radius: 20px;
+  padding: 7.5px;
+  border: 0 solid transparent;
+  border-image: url(/titles/frame-light.webp) 100 / 28.5px stretch;
+  box-shadow: 0 1px 2px rgba(40, 30, 20, 0.14), 0 14px 30px -12px rgba(40, 30, 20, 0.34);
+}
+.dark .metal-frame {
+  border-image-source: url(/titles/frame-dark.webp);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 30px -12px rgba(0, 0, 0, 0.75);
 }
 
 /* The panels' rim can be opened where a liquid swell leaves the card, so the

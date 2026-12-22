@@ -11,10 +11,15 @@ They're small: they get a calmer skin and a plainer room, one band and one light
 
     pip install bpy opencv-python-headless pillow scipy pyamg fonttools brotli
     npm pack @fontsource/unbounded    # then convert the latin 800 and 700 woff2 to TTF
-    python scripts/liquid-titles/render.py Unbounded-ExtraBold.ttf Unbounded-Bold.ttf [title ... | cards]
+    python scripts/liquid-titles/render.py Unbounded-ExtraBold.ttf Unbounded-Bold.ttf [title ... | cards | controls]
 
-Writes public/titles/*.webp and lib/liquidTitles.ts. Name titles, or "cards", to
-redo just those.
+Writes public/titles/*.webp and lib/liquidTitles.ts. Name titles, "cards" or
+"controls", to redo just those.
+
+The controls (.metal-surface, .metal-bead, .metal-frame) are the same metal: a
+pill in three pieces (its ends, and a middle that stretches), a bead, and the
+portrait's frame. Their faces are nearly flat, so a label reads on them, and the
+reflections gather at the rim.
 """
 import bpy, cv2, json, pathlib, re, sys, tempfile, numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -70,7 +75,7 @@ def build(text,FONT,SIZE,E=640,seed=7,TR=.03,CUT=.40,swell=1.):
     h*=1+swell*.105*noise((H,W),.24*E,seed+5)+swell*.022*noise((H,W),.11*E,seed+6)
     h=np.where(sol,np.maximum(h,0),0)
     return h/E,sol,(W,H,pad,base)
-def render(h,sol,E,out,ppe=320,spp=64,dark=False,small=False):
+def render(h,sol,E,out,ppe=320,spp=64,dark=False,small=False,stops=None):
     sc=bpy.context.scene
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
     H,W=h.shape; keep=np.zeros_like(sol); keep[1:-1,1:-1]=sol[1:-1,1:-1]
@@ -100,6 +105,7 @@ def render(h,sol,E,out,ppe=320,spp=64,dark=False,small=False):
     st=[(0,.34),(.13,.70),(.25,.16),(.335,.035),(.40,.30),(.475,.92),(.52,.80),(.55,.03),(.635,.012),(.69,.22),(.765,1.05),(.87,1.3),(1,.6)]
     if not dark: st=[(0,.16),(.13,.42),(.25,.05),(.335,.012),(.40,.07),(.47,.80),(.51,.40),(.545,.012),(.65,.006),(.715,.03),(.785,.62),(.875,1.25),(1,.22)]   # on paper: blacker room, thinner lights
     if small: st=[(0,.50),(.20,.80),(.40,.30),(.49,.045),(.57,.10),(.72,.85),(.86,1.2),(1,.9)] if dark else [(0,.20),(.20,.10),(.42,.018),(.60,.010),(.74,.05),(.845,.75),(.92,1.1),(1,.5)]
+    if stops: st=stops
     cr.elements[0].position=0; cr.elements[1].position=1
     for p,_ in st[1:-1]: cr.elements.new(p)
     for el,(p,c) in zip(cr.elements,st): el.color=(c,c*.985,c*.955,1)
@@ -146,6 +152,29 @@ if not only or 'cards' in only:
     e=lambda v:round(v/PPE,4)
     meta["cards"]={"sheet":[e(wide),e(high)],"top":round(.496+CAP*SIZE/2-UP,4),"height":TALL,"margin":M,
         "words":{w:[e(x),e(y),e(cut[w][0].shape[1])] for w,(x,y) in sorted(at.items())}}
+if not only or 'controls' in only:
+    FACE={'light':[(0,.03),(.10,.05),(.16,.42),(.22,.03),(.36,.012),(.5,.012),(.66,.016),(.74,.06),(.81,.85),(.88,1.25),(.94,.20),(1,.06)],
+          'dark':[(0,.40),(.12,.85),(.20,.55),(.255,.07),(.33,.60),(.5,.76),(.67,.86),(.745,.10),(.82,.95),(.9,1.25),(1,.8)]}
+    E=420; m=round(.06*E)
+    def inside(w,h,r):                                      # distance in from a rounded box's edge, in em
+        Y,X=np.mgrid[0:round(h*E)+2*m,0:round(w*E)+2*m].astype('f4'); X=abs((X-m+.5)/E-w/2)-w/2+r; Y=abs((Y-m+.5)/E-h/2)-h/2+r
+        return -(np.hypot(np.maximum(X,0),np.maximum(Y,0))+np.minimum(np.maximum(X,Y),0)-r)
+    def trim(a,ppe): k=round(m/E*ppe); return a[k:-k,k:-k]
+    dome=lambda d,b: b*np.sqrt(np.clip(1-(1-np.clip(d/b,0,1))**2,0,1))
+    d=inside(3,1,.5); b=.25*(1+.20*noise(d.shape,.45*E,3))  # the rim's width wanders, as a drop's would
+    pill=(dome(d,b)+.045*(1-(1-np.clip(d/.5,0,1))**2)+.006*noise(d.shape,.5*E,9)*np.clip(d/.3,0,1)**2)*(d>0)
+    d2=inside(1,1,.5); bead=dome(d2,.5)*(d2>0)
+    d3=inside(3,3,.45); t=.0875; tube=np.clip(1-((d3-t)/t)**2,0,1)**.5*t*1.25*(1+.10*noise(d3.shape,.5*E,5)); on=(d3>0)&(d3<2*t)
+    for t in ('light','dark'):
+        a=shot(pill,d>0,E,ppe=176,spp=96,stops=FACE[t],small=True); k=round(m/E*176); a=a[k:k+176,k:k+528]
+        # CSS cuts the pill's outline: carry the metal past its own soft edge, so no gap shows there
+        a=np.dstack([cv2.inpaint(a[...,:3].copy(),(a[...,3]<252).astype('u1'),3,cv2.INPAINT_TELEA),np.full(a.shape[:2],255,'u1')])
+        x=np.arange(144)/176; fade=1-np.clip((x-.5)/.28,0,1); fade=(fade*fade*(3-2*fade))[None]
+        l=a[:,:144].copy(); l[...,3]=(l[...,3]*fade).astype('u1'); q=a[:,-144:].copy(); q[...,3]=(q[...,3]*fade[:,::-1]).astype('u1')
+        save(f'pill-left-{t}.webp',l,88); save(f'pill-right-{t}.webp',q,88); save(f'pill-middle-{t}.webp',a[:,132:396],88)
+        save(f'bead-{t}.webp',trim(shot(bead,d2>0,E,ppe=64,spp=96,dark=t=='dark',small=True),64),90)
+        save(f'frame-{t}.webp',trim(shot(tube*on,on,E,ppe=160,spp=96,dark=t=='dark'),160),86)
+        print('DONE controls',t,flush=True)
 JS.write_text(json.dumps(meta))
 (ROOT/'lib'/'liquidTitles.ts').write_text("""// Written by scripts/liquid-titles/render.py. All sizes are in em of the title's type.
 

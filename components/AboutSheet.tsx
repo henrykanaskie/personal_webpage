@@ -79,7 +79,7 @@ export default function AboutSheet({
           <div className="relative z-[1] grid md:grid-cols-[minmax(220px,300px)_1fr] gap-6 md:gap-10 p-5 md:p-8">
             {/* Portrait, framed in metal */}
             <motion.div {...rise(1)} className="mx-auto md:mx-0 w-[min(68vw,280px)] md:w-full">
-              <div className="relative rounded-[18px] p-[5px] metal-surface" style={{ textShadow: "none" }}>
+              <div className="relative metal-frame">
                 <div className="relative overflow-hidden rounded-[14px]" style={{ aspectRatio: "3 / 4" }}>
                   <Image
                     src="/photography/cs_profile/IMG_4059.jpeg"
