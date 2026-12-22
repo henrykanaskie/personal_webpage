@@ -159,12 +159,10 @@ body {
   width: var(--w);
   height: 1.816em;
   background: var(--light) center / 100% 100% no-repeat;
-  filter: drop-shadow(0 0.012em 0.018em rgba(40, 34, 28, 0.16));
   pointer-events: none;
 }
 .dark .liquid-title::before {
   background-image: var(--dark);
-  filter: none;
 }
 
 /* One word of a card title (LiquidText): the same, cut from the sheet of words.
@@ -200,9 +198,11 @@ body {
 /* A button is a small spill of the titles' metal (lib/spill.ts): a rendered
    pool, its slack sides and loose drops running past the button's own box.
    --spill-x and --spill-y are the picture's room round the pool, as a share of
-   the button's width and height (MX and MY in scripts/liquid-titles). */
+   the button's width and height (MX + SX and MY + SY in scripts/liquid-titles).
+   The shadow is a picture too (--shade), laid three deep on the dark sheet:
+   Safari cuts a CSS drop-shadow off square, a faint box round every button. */
 .metal-surface {
-  --spill-y: 26%;
+  --spill-y: 80%;
   position: relative;
   isolation: isolate;
   color: var(--metal-ink);
@@ -218,65 +218,79 @@ body {
   pointer-events: none;
 }
 .metal-surface::before {
-  background: var(--spill) center / 100% 100% no-repeat;
-  filter: drop-shadow(0 0 0.6px rgba(46, 38, 28, 0.6)) drop-shadow(0 5px 7px rgba(40, 30, 20, 0.24));
+  background: var(--spill), var(--shade);
+  background-size: 100% 100%;
 }
 .dark .metal-surface::before {
-  filter: drop-shadow(0 6px 9px rgba(0, 0, 0, 0.6));
+  background-image: var(--spill), var(--shade), var(--shade), var(--shade);
 }
 .spill-pill {
-  --spill-x: 13.08%;
+  --spill-x: 32.31%;
 }
 .spill-short {
-  --spill-x: 18.38%;
+  --spill-x: 45.41%;
 }
 .spill-dot {
-  --spill-x: 34%;
+  --spill-x: 84%;
 }
 .spill-wide {
-  --spill-x: 3.78%;
+  --spill-x: 9.33%;
 }
 .spill-pill-1 {
   --spill: url(/titles/pill-1.webp);
+  --shade: url(/titles/pill-1-shade.webp);
 }
 .spill-pill-2 {
   --spill: url(/titles/pill-2.webp);
+  --shade: url(/titles/pill-2-shade.webp);
 }
 .spill-pill-3 {
   --spill: url(/titles/pill-3.webp);
+  --shade: url(/titles/pill-3-shade.webp);
 }
 .spill-pill-4 {
   --spill: url(/titles/pill-4.webp);
+  --shade: url(/titles/pill-4-shade.webp);
 }
 .spill-pill-5 {
   --spill: url(/titles/pill-5.webp);
+  --shade: url(/titles/pill-5-shade.webp);
 }
 .spill-short-1 {
   --spill: url(/titles/short-1.webp);
+  --shade: url(/titles/short-1-shade.webp);
 }
 .spill-short-2 {
   --spill: url(/titles/short-2.webp);
+  --shade: url(/titles/short-2-shade.webp);
 }
 .spill-short-3 {
   --spill: url(/titles/short-3.webp);
+  --shade: url(/titles/short-3-shade.webp);
 }
 .spill-short-4 {
   --spill: url(/titles/short-4.webp);
+  --shade: url(/titles/short-4-shade.webp);
 }
 .spill-short-5 {
   --spill: url(/titles/short-5.webp);
+  --shade: url(/titles/short-5-shade.webp);
 }
 .spill-dot-1 {
   --spill: url(/titles/dot-1.webp);
+  --shade: url(/titles/dot-1-shade.webp);
 }
 .spill-dot-2 {
   --spill: url(/titles/dot-2.webp);
+  --shade: url(/titles/dot-2-shade.webp);
 }
 .spill-dot-3 {
   --spill: url(/titles/dot-3.webp);
+  --shade: url(/titles/dot-3-shade.webp);
 }
 .spill-wide-1 {
   --spill: url(/titles/wide-1.webp);
+  --shade: url(/titles/wide-1-shade.webp);
 }
 /* A glint crosses the metal on hover, kept inside the pool by its own outline. */
 .metal-surface::after {
@@ -299,6 +313,13 @@ body {
   }
 }
 
+/* A card never scrolls inside itself. overflow: hidden still lets a jump to a
+   button (or tabbing to one) scroll the panel by whatever a spill's shadow
+   reaches past it, which slid the glass off the card's edge. */
+.glass-panel.overflow-hidden {
+  overflow: clip;
+}
+
 /* The dot field canvas: sized to the large viewport so the iOS toolbar
    collapsing doesn't resize it mid-scroll (DotField.tsx). */
 /* DotField's canvas scrolls with the page (see MARGIN in DotField.tsx): it's
@@ -311,6 +332,8 @@ body {
 .dot-field-wrap {
   position: absolute;
   inset: 0;
+  /* the home page is all fixed panels, so its body is only as tall as the header */
+  min-height: calc(100vh - 8px);
   overflow: clip;
   z-index: -1;
   pointer-events: none;
@@ -348,7 +371,8 @@ body {
 }
 .metal-surface.is-current::before,
 .dark .metal-surface.is-current::before {
-  filter: brightness(0.86) drop-shadow(0 0 0.6px rgba(30, 24, 18, 0.8)) drop-shadow(0 1px 0 rgba(255, 255, 255, 0.4));
+  background-image: var(--spill);
+  filter: brightness(0.86);
 }
 .dark .metal-surface.is-current::before {
   filter: brightness(0.8);
@@ -357,8 +381,8 @@ body {
 .metal-surface.is-current:hover::after {
   opacity: 1;
   background:
-    radial-gradient(circle at 50% 71.5%, var(--metal-ink) 1.8px, rgba(27, 26, 23, 0) 2.4px),
-    linear-gradient(180deg, rgba(24, 20, 15, 0.6) 14%, rgba(24, 20, 15, 0.14) 44%, rgba(24, 20, 15, 0) 70%);
+    radial-gradient(circle at 50% 62.6%, var(--metal-ink) 1.8px, rgba(27, 26, 23, 0) 2.4px),
+    linear-gradient(180deg, rgba(24, 20, 15, 0.6) 29%, rgba(24, 20, 15, 0.14) 46.5%, rgba(24, 20, 15, 0) 61.7%);
   transition: none;
 }
 

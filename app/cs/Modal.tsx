@@ -27,7 +27,7 @@ export default function Modal({
         }}
       />
       <div
-        className={`relative w-full ${className} max-h-[90vh] overflow-auto rounded-3xl glass-panel`}
+        className={`relative w-full ${className} max-h-[90vh] max-h-[90dvh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl glass-panel`}
         style={{ backgroundColor: isDark ? "rgba(14,16,20,0.72)" : "rgba(255,255,255,0.55)" }}
         onClick={(e) => e.stopPropagation()}
       >

@@ -152,13 +152,24 @@ def render(h,sol,E,out,ppe=320,spp=64,dark=False,small=False,stops=None):
     sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA'; sc.render.filepath=out; bpy.ops.render.render(write_still=True)
 
 BOLD,CARD=sys.argv[1:3]; only=sys.argv[3:]
-TITLES=["Computer Science","Henry Kanaskie","Experience","Projects","Education","Resume"]
+TITLES=["Computer","Science","Henry Kanaskie","Experience","Projects","Education","Resume"]
 ROOT=pathlib.Path(__file__).resolve().parents[2]; OUT=ROOT/'public'/'titles'; OUT.mkdir(exist_ok=True)
 JS=pathlib.Path(__file__).with_name('sizes.json'); meta=json.loads(JS.read_text()) if JS.exists() else {"titles":{},"cards":{}}
 def shot(h,sol,E,**k):
     with tempfile.TemporaryDirectory() as d:
         render(h,sol,E,d+'/t.png',**k); return cv2.imread(d+'/t.png',cv2.IMREAD_UNCHANGED)
 def save(name,a,q=86): Image.fromarray(cv2.cvtColor(a,cv2.COLOR_BGRA2RGBA)).save(OUT/name,quality=q,alpha_quality=q,method=6)
+def finish(a,ppe):
+    """A pool's picture with room round it for its shadow, a fine dark outline baked in, and the shadow
+    on its own. No CSS drop-shadow: Safari cuts those off square at the edge of the button's layer."""
+    a=cv2.copyMakeBorder(a,*[round(SY*ppe)]*2,*[round(SX*ppe)]*2,cv2.BORDER_CONSTANT); al=a[...,3].astype('f4')/255
+    line=cv2.GaussianBlur(al,(0,0),.016*ppe)*.6; out=al+line*(1-al)
+    rgb=(a[...,:3]*al[...,None]+np.array((28,38,46))*(line*(1-al))[...,None])/np.maximum(out,1e-4)[...,None]
+    pic=np.dstack([rgb,out*255]).round().astype('u1')
+    fall=cv2.GaussianBlur(cv2.warpAffine(al,np.float32([[1,0,0],[0,1,.13*ppe]]),al.shape[::-1]),(0,0),.16*ppe)
+    shade=np.dstack([np.full(al.shape,v,'f4') for v in (20,30,40)]+[fall*.24*255])
+    return pic,cv2.resize(shade,None,fx=.4,fy=.4,interpolation=cv2.INTER_AREA).round().astype('u1')
+SX,SY=.50,.54                                               # that room, in heights of the button
 for text in TITLES:
     if only and text not in only: continue
     E=640; slug=re.sub(r'\W+','-',text.lower()); h,sol,(W,H,pad,base)=build(text,BOLD,.80,E)
@@ -204,7 +215,8 @@ if not only or 'controls' in only:
     for kind,(w,shapes) in POOLS.items():
         for i,(seed,drops) in enumerate(shapes):
             h,sol,q=spill(w,seed,drops)
-            save(f'{kind}-{i+1}.webp',shot(h,sol,q,ppe=150,spp=96,stops=FACE,small=True),82)
+            pic,shade=finish(shot(h,sol,q,ppe=150,spp=96,stops=FACE,small=True),150)
+            save(f'{kind}-{i+1}.webp',pic,82); save(f'{kind}-{i+1}-shade.webp',shade,90)
     print('DONE pools',flush=True)
     for t in ('light','dark'):
         save(f'bead-{t}.webp',trim(shot(bead,d2>0,E,ppe=64,spp=96,dark=t=='dark',small=True),64),90)

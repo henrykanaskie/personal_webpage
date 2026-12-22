@@ -50,7 +50,7 @@ export default function ContactModal({
         </span>
         <CloseButton onClick={onClose} />
       </div>
-      <form onSubmit={submit} noValidate className="relative z-[1] p-6 flex flex-col gap-4">
+      <form onSubmit={submit} noValidate className="relative z-[1] p-6 pb-9 flex flex-col gap-4">
         <input {...honeypotProps} />
         {FIELDS.map(({ field, label, capitalize }) => (
           <div key={field}>

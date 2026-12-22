@@ -297,7 +297,8 @@ export default function Header() {
   return (
     <>
       {/* Mobile: just home and the theme toggle, pinned to the top corners */}
-      <div className="md:hidden fixed top-3 left-3 right-3" style={{ zIndex: 9999, pointerEvents: "none" }}>
+      {/* (out of the way of a pop-up, which reaches up under them on a phone) */}
+      <div className={`${csModalOpen ? "hidden" : ""} md:hidden fixed top-3 left-3 right-3`} style={{ zIndex: 9999, pointerEvents: "none" }}>
         <div className="flex items-center justify-between">
           <Link
             href="/"
