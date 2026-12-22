@@ -28,7 +28,7 @@ export function rememberCsSection(id: string) {
 
 export const EDUCATION = {
   school: "Oregon State University",
-  degree: "M.S. Computer Science",
+  degree: "M.S. Mechanical Engineering",
   timeline: "2026 - Present",
   earlier: { degree: "Honors B.S. Computer Science", timeline: "Sep 2022 - Jun 2026" },
   gpa: "3.95 / 4.0",

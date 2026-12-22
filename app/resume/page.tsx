@@ -477,7 +477,7 @@ export default function ResumePage() {
               fontWeight: 500,
             }}
           >
-            CS master&apos;s student at Oregon State · Applied ML &amp; Systems Programming
+            ME master&apos;s student at Oregon State · Applied ML &amp; Systems Programming
           </span>
         </span>
 

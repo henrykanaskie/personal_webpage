@@ -17,9 +17,9 @@ import { spill } from "@/lib/spill";
 
 // Edit these freely. A row whose value is empty is left out.
 const SPEC: [string, string][] = [
-  ["Now", "Intern, Daimler Truck North America"],
-  ["Education", "Oregon State: M.S. Computer Science (current), Honors B.S., 3.95 GPA"],
-  ["Previous", "Software Engineering Intern, DZYNE Technologies"],
+  ["Now", "ML research, Plasma, Energy & Space Propulsion Laboratory"],
+  ["Education", "Oregon State: M.S. Mechanical Engineering (current), Honors B.S. Computer Science, 3.95 GPA"],
+  ["Previous", "Software Engineering Intern, Daimler Truck North America and DZYNE Technologies"],
   ["Design", "Photography, and the design of this site"],
 ];
 
