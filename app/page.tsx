@@ -1,4 +1,5 @@
 import { buildSections } from "./photography/getPhotos";
+import { coverSrc } from "@/components/photo/utils";
 import HomeClient from "./HomeClient";
 import type { MiniPrint } from "@/components/photo/MiniFlight";
 
@@ -14,5 +15,7 @@ export default async function HomePage() {
     }),
   );
   const chapters = sections.map((s) => ({ id: s.id, title: s.title }));
-  return <HomeClient prints={prints} chapters={chapters} />;
+  // The chapters' covers fill the title's letters; the first is also what a chapter page opens on, already optimised
+  const covers = sections.map((s) => coverSrc(s.photos[0]));
+  return <HomeClient prints={prints} chapters={chapters} covers={covers} />;
 }
