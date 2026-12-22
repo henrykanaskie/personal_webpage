@@ -7,7 +7,7 @@ not in TITLES falls back to the CSS chrome (.metal-text).
 
     pip install bpy opencv-python-headless pillow scipy pyamg fonttools brotli
     npm pack @fontsource/unbounded    # then convert the latin 600 woff2 to TTF
-    python scripts/liquid-titles/render.py path/to/Unbounded-SemiBold.ttf
+    python scripts/liquid-titles/render.py path/to/Unbounded-SemiBold.ttf [title ...]
 
 Writes public/titles/*.webp and lib/liquidTitles.ts.
 """
@@ -22,6 +22,17 @@ def noise(shape,scale,seed):
     n=np.random.default_rng(seed).normal(size=(int(shape[0]/scale)+4,int(shape[1]/scale)+4)).astype('f4')
     b=cv2.resize(n,None,fx=scale,fy=scale,interpolation=cv2.INTER_CUBIC)[int(scale):int(scale)+shape[0],int(scale):int(scale)+shape[1]]
     return b/ b.std()
+def hooked_j(size,f,p,base,em):
+    """Unbounded's j is a straight stem: in metal it read as an i that had slipped.
+    This keeps its dot and stem and turns the foot into a hook, like the y's tail."""
+    im=Image.new('L',size); d=ImageDraw.Draw(im); d.text((p,base),'j',font=f,fill=255,anchor='ls')
+    d.rectangle((0,base-.05*em,size[0],size[1]),fill=0)
+    l,_,r,_=f.getbbox('j',anchor='ls'); a=np.linspace(0,np.pi/2,40)
+    x=np.concatenate([[0,0],-.185*(1-np.cos(a)),[-.36]]); y=np.concatenate([[-.08,0],.02+.195*np.sin(a),[.205]])
+    w=np.concatenate([[.188,.188],.188-.05*(a/a[-1]),[.128]])/2      # thins into the tail
+    tx,ty=np.gradient(x),np.gradient(y); n=np.hypot(tx,ty); nx,ny=-ty/n,tx/n
+    pts=np.concatenate([np.stack([x+nx*w,y+ny*w],1),np.stack([x-nx*w,y-ny*w],1)[::-1]])*em+[p+(l+r)/2,base]
+    d.polygon([tuple(q) for q in pts],fill=255); return im
 def build(text,E=640,seed=7,TR=.04*SIZE):
     SS=2; f=ImageFont.truetype(FONT,round(E*SS*SIZE)); pad=int(.42*E)
     x=0; pos=[]
@@ -30,7 +41,9 @@ def build(text,E=640,seed=7,TR=.04*SIZE):
     W=int(x/SS)+2*pad; H=int(1.276*E)+2*pad-int(.3*E)
     base=pad+int((.984-.15-.35+CAP*SIZE/2)*E)   # capitals centred on the line
     im=Image.new('L',(W*SS,H*SS)); d=ImageDraw.Draw(im)
-    for c,p in zip(text,pos): d.text((p+pad*SS,base*SS),c,font=f,fill=255,anchor='ls')
+    for c,p in zip(text,pos):
+        if c=='j': im.paste(255,mask=hooked_j(im.size,f,p+pad*SS,base*SS,E*SS*SIZE))
+        else: d.text((p+pad*SS,base*SS),c,font=f,fill=255,anchor='ls')
     m=cv2.resize(np.asarray(im),(W,H),interpolation=cv2.INTER_AREA).astype('f4')/255
     # slack edges: a slow wander, then surface tension rounds the corners
     gx,gy=np.meshgrid(np.arange(W,dtype='f4'),np.arange(H,dtype='f4'))
@@ -93,14 +106,15 @@ def render(h,sol,E,out,ppe=320,spp=64,dark=False):
 FONT=sys.argv[1]
 TITLES=["Computer Science","Henry Kanaskie","Experience","Projects","Education","Resume"]
 ROOT=pathlib.Path(__file__).resolve().parents[2]; OUT=ROOT/'public'/'titles'; OUT.mkdir(exist_ok=True)
-E=640; meta={}
-for text in TITLES:
+E=640; TS=ROOT/'lib'/'liquidTitles.ts'; only=sys.argv[2:]     # name titles to redo just those
+meta=json.loads(TS.read_text().split('= ',1)[1].rstrip(';\n')) if only else {}
+for text in only or TITLES:
     slug=re.sub(r'\W+','-',text.lower()); h,sol,(W,H,pad,base)=build(text,E)
     for dark in (False,True):
         with tempfile.TemporaryDirectory() as d:
             render(h,sol,E,d+'/t.png',dark=dark); a=cv2.imread(d+'/t.png',cv2.IMREAD_UNCHANGED)
         cv2.imwrite(str(OUT/f"{slug}-{'dark' if dark else 'light'}.webp"),a,[cv2.IMWRITE_WEBP_QUALITY,86])
     meta[text]={"slug":slug,"width":round(W/E,3)}; print('DONE',text,flush=True)
-(ROOT/'lib'/'liquidTitles.ts').write_text("""// Written by scripts/liquid-titles/render.py: the titles that exist as liquid
+TS.write_text("""// Written by scripts/liquid-titles/render.py: the titles that exist as liquid
 // chrome lettering, and each picture's width in em (its margins included).
 export const LIQUID_TITLES: Record<string, { slug: string; width: number }> = """+json.dumps(meta,indent=2)+";\n")
