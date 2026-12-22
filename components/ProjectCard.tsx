@@ -500,7 +500,7 @@ export default function ProjectCard({
           <Thumbnail src={thumbnail} title={title} />
 
           {/* Bubble toggles */}
-          <div className="mt-6 mb-1 flex justify-center gap-7">
+          <div className="mt-6 mb-1 flex justify-center gap-9">
             <button onClick={about.isBubbleOpen ? about.requestPop : about.openBubble} className={`${spill("short", seed)} ${toggleClass}`}>
               <span className="relative z-10">{about.isBubbleOpen ? "Close" : "About"}</span>
             </button>

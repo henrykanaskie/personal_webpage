@@ -278,7 +278,7 @@ function CSSide({
                   e.stopPropagation();
                   onGo(id);
                 }}
-                className={`${spill("pill", i)} px-4 py-1.5 rounded-full font-semibold tracking-wide transition-transform duration-200 hover:-translate-y-px`}
+                className={`${spill("pill", i)} px-5 py-1.5 rounded-full font-semibold tracking-wide transition-transform duration-200 hover:-translate-y-px`}
                 style={{ fontSize: "15px" }}
               >
                 <span>{sectionLabel(id)}</span>

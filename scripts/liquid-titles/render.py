@@ -17,7 +17,7 @@ Writes public/titles/*.webp and lib/liquidTitles.ts. Name titles, "cards" or
 "controls", to redo just those.
 
 The controls are the same metal. A button (.metal-surface) is a small spill: a
-pool with slack sides and now and then a loose drop, in four shapes (pill, short,
+few round pools run together and now and then a loose drop, in four shapes (pill, short,
 dot, wide) and a few variants of each, so neighbours differ (lib/spill.ts). Its
 face is nearly flat, so a label reads. Then the bead (.metal-bead) and the
 portrait's frame (.metal-frame).
@@ -77,23 +77,24 @@ def build(text,FONT,SIZE,E=640,seed=7,TR=.03,CUT=.40,swell=1.):
     h=np.where(sol,np.maximum(h,0),0)
     return h/E,sol,(W,H,pad,base)
 MX,MY=.34,.26      # room round the pill for what spills past it, in heights
-def spill(w,seed,drops,E=300,lobes=3,wob=.07):
-    """A button as spilled metal: a pool w times as wide as it's tall, with slack sides."""
+def spill(w,seed,drops,E=300):
+    """A button as spilled metal, w times as wide as it's tall: round pools of
+    different sizes that ran into each other, so no side is ever straight."""
     r=np.random.default_rng(seed); H=round((1+2*MY)*E); W=round((w+2*MX)*E)
     Y,X=np.mgrid[0:H,0:W].astype('f4'); X=(X+.5)/E-MX; Y=(Y+.5)/E-MY
-    box=lambda x0,x1,y0,y1,q:(lambda a,b:q-np.hypot(np.maximum(a,0),np.maximum(b,0))-np.minimum(np.maximum(a,b),0))(abs(X-(x0+x1)/2)-(x1-x0)/2+q,abs(Y-(y0+y1)/2)-(y1-y0)/2+q)
-    # the pool: a pill whose edge wanders
+    k=.055; u=lambda a,b:np.logaddexp(a/k,b/k)*k
     n=lambda L,s: map_coordinates(np.random.default_rng(s).normal(size=(24,64)),[(Y+2)/L,(X+2)/L],order=3,mode='wrap')
-    f=box(.02,w-.02,.05,.95,.44)+wob*n(.85,seed*7+1)
-    k=.24; u=lambda a,b:np.logaddexp(a/k*3,b/k*3)*k/3
-    for i in range(lobes):                                   # bulges, mostly at the ends
-        e=i%2; rad=r.uniform(.20,.33); ang=r.uniform(-1.0,1.0); cx=(w-.5) if e else .5; sx=1 if e else -1
-        reach=.50-rad*.5+r.uniform(0,.10)
-        if w>1.4 and r.random()<.30: x=r.uniform(.6,w-.6); y=.5+r.choice([-1,1])*(.5-rad*.55); 
-        else: x=cx+sx*reach*np.cos(ang); y=.5+reach*np.sin(ang)*.95
-        f=u(f,rad-np.hypot(X-x,Y-y))
-    f=u(f-.03,box(.10,w-.10,.12,.88,.38)-.03)               # behind the label it's always whole
-    f=gf(f,.03*E); m=1/(1+np.exp(-f*60)); m=gf(m,.055*E); f=gf(np.where(m>.5,1,-1)*np.abs(m-.5),.01*E)*.55
+    pools=max(1,round((w-.5)/.78)); big=r.integers(0,2); f=np.full(X.shape,-9.,'f4')
+    for i in range(pools):                                       # the pools, big and small by turns
+        x=w/2 if pools==1 else .46+(w-.92)*i/(pools-1); rad=r.uniform(.53,.63) if (i+big)%2==0 or pools==1 else r.uniform(.33,.43)
+        if pools>1: x+=r.uniform(-.09,.09)
+        y=.5+r.uniform(-1,1)*max(0,.70-rad)*.55; sx=r.uniform(1.0,1.3) if pools>1 else r.uniform(.92,1.12)
+        f=u(f,rad-np.hypot((X-x)/sx,Y-y))
+    for i in range(r.integers(1,3)):                         # and where one crept out
+        a=r.uniform(0,2*np.pi); x=w/2+(w/2-.12)*np.cos(a); y=.5+.40*np.sin(a); f=u(f,r.uniform(.17,.25)-np.hypot(X-x,Y-y))
+    a,b=max(.42,w/2-.22),.37                                 # behind the label it's always whole
+    f=u(f,(1-np.hypot((X-w/2)/a,(Y-.5)/b))*b)
+    m=gf(1/(1+np.exp(-f*60)),.05*E); f=np.where(m>.5,1,-1)*np.abs(m-.5)
     sol=gf(f,.012*E)>0
     for i in range(drops):                                   # drops that came away, clear of the pool
         away=cv2.distanceTransform((~sol).astype('u1'),cv2.DIST_L2,5)/E
@@ -198,11 +199,11 @@ if not only or 'controls' in only:
     d2=inside(1,1,.5); bead=dome(d2,.5)*(d2>0)
     d3=inside(3,3,.45); t=.0875; tube=np.clip(1-((d3-t)/t)**2,0,1)**.5*t*1.25*(1+.10*noise(d3.shape,.5*E,5)); on=(d3>0)&(d3<2*t)
     # shape: how wide for its height, then a seed and a count of loose drops for each variant
-    POOLS={'pill':(2.6,[(3,1),(6,0),(5,1),(8,1),(9,0)]),'short':(1.85,[(26,1),(27,0),(22,1),(24,0),(28,1)]),
-           'dot':(1,[(46,0),(43,1),(47,0)]),'wide':(9,[(61,2)])}
+    POOLS={'pill':(2.6,[(1,1),(7,1),(9,0),(12,0),(3,1)]),'short':(1.85,[(22,0),(23,1),(28,0),(30,0),(31,1)]),
+           'dot':(1,[(48,0),(47,1),(42,0)]),'wide':(9,[(61,2)])}
     for kind,(w,shapes) in POOLS.items():
         for i,(seed,drops) in enumerate(shapes):
-            h,sol,q=spill(w,seed,drops,lobes=2 if kind=='dot' else 3,wob=.045 if kind=='dot' else .07)
+            h,sol,q=spill(w,seed,drops)
             save(f'{kind}-{i+1}.webp',shot(h,sol,q,ppe=150,spp=96,stops=FACE,small=True),82)
     print('DONE pools',flush=True)
     for t in ('light','dark'):
