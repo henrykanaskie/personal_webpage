@@ -4,7 +4,9 @@
   "description": "",
   "scripts": {
     "dev": "next dev",
+    "prebuild": "npm run resume-pages",
     "build": "next build",
+    "resume-pages": "node scripts/resume-pages.mjs",
     "start": "next start",
     "optimize-photos": "node scripts/optimize-photos.mjs"
   },
@@ -19,6 +21,7 @@
     "sharp": "^0.34.5"
   },
   "devDependencies": {
+    "@hyzyla/pdfium": "^3.0.1",
     "@types/node": "^25.2.3",
     "@types/react": "^19.2.13",
     "@types/react-dom": "^19.2.3",

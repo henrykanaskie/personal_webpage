@@ -189,7 +189,6 @@ function CSSide({
   isMobile: boolean;
   onGo: (section: string) => void;
 }) {
-  const divColor = isDark ? "rgba(180,200,255,0.15)" : "rgba(80,100,140,0.18)";
   const dotColor = isDark ? "rgba(180,200,255,0.2)" : "rgba(80,100,140,0.22)";
 
   return (
@@ -198,107 +197,71 @@ function CSSide({
       animate={{ scale: active ? 1.018 : 1 }}
       transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
     >
-      {/* Name */}
-      <div
-        style={{
-          position: "absolute",
-          top: "calc(50% - 70px)",
-          left: "50%",
-          transform: "translate(-50%,-50%)",
-          whiteSpace: "nowrap",
-        }}
-      >
+      {/* Name, title and sections, centred as one block: the title takes two lines and most of the panel */}
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
         <p
           style={{
             color: "var(--ink-2)",
             fontFamily: "var(--font-elevated)",
             fontSize: "clamp(1rem, 1.8vw, 1.4rem)",
             letterSpacing: "0.5em",
+            textIndent: "0.5em",
             textTransform: "uppercase",
             fontWeight: 500,
             margin: 0,
+            whiteSpace: "nowrap",
           }}
         >
           Henry Kanaskie
         </p>
-      </div>
-
-      {/* Title: crystalline */}
-      <div
-        style={{
-          position: "absolute",
-          top: "50%",
-          left: "50%",
-          transform: "translate(-50%,-50%)",
-        }}
-      >
-        <GlassTitle
-          text="Computer Science"
-          fontSize={isMobile ? "clamp(1.6rem, 8vw, 3rem)" : "clamp(2.6rem, 4.7vw, 4.6rem)"}
-          containerClassName="!pt-0 !pb-0"
-          disableEntrance
-          noWrap
-        />
-      </div>
-
-      {/* Hairline divider */}
-      <div
-        style={{
-          position: "absolute",
-          top: "calc(50% + 48px)",
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: 32,
-          height: 1,
-          background: divColor,
-        }}
-      />
-
-      {/* Horizontal nav: hidden on mobile */}
-      {!isMobile && (
-        <div
-          style={{
-            position: "absolute",
-            top: "calc(50% + 72px)",
-            left: "50%",
-            transform: "translate(-50%,-50%)",
-            display: "flex",
-            alignItems: "center",
-            gap: 9,
-            whiteSpace: "nowrap",
-          }}
-        >
-          {CS_SECTIONS.map((id, i) => (
-            <Fragment key={id}>
-              <Link
-                href="/cs"
-                scroll={false}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onGo(id);
-                }}
-                className={`${spill("pill", i)} px-5 py-1.5 rounded-full font-semibold tracking-wide transition-transform duration-200 hover:-translate-y-px`}
-                style={{ fontSize: "15px" }}
-              >
-                <span>{sectionLabel(id)}</span>
-              </Link>
-              {i < CS_SECTIONS.length - 1 && (
-                <span
-                  style={{
-                    color: dotColor,
-                    fontSize: "9px",
-                    lineHeight: 1,
-                    userSelect: "none",
-                  }}
-                >
-                  ·
-                </span>
-              )}
-            </Fragment>
+        <div className="flex flex-col items-center" style={{ fontSize: isMobile ? "min(16.5vw, 11vh)" : "clamp(3rem, min(8.2vw, 21vh), 14rem)", marginTop: "0.22em" }}>
+          {["Computer", "Science"].map((word) => (
+            <GlassTitle key={word} text={word} fontSize="1em" containerClassName="!pt-0 !pb-0 h-[0.86em]" disableEntrance noWrap />
           ))}
         </div>
-      )}
+        {/* Horizontal nav: hidden on mobile */}
+        {!isMobile && (
+          <div
+            style={{
+              marginTop: "clamp(1.6rem, 4vh, 3rem)",
+              display: "flex",
+              alignItems: "center",
+              gap: 9,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {CS_SECTIONS.map((id, i) => (
+              <Fragment key={id}>
+                <Link
+                  href="/cs"
+                  scroll={false}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onGo(id);
+                  }}
+                  className={`${spill("pill", i)} px-5 py-1.5 rounded-full font-semibold tracking-wide transition-transform duration-200 hover:-translate-y-px`}
+                  style={{ fontSize: "15px" }}
+                >
+                  <span>{sectionLabel(id)}</span>
+                </Link>
+                {i < CS_SECTIONS.length - 1 && (
+                  <span
+                    style={{
+                      color: dotColor,
+                      fontSize: "9px",
+                      lineHeight: 1,
+                      userSelect: "none",
+                    }}
+                  >
+                    ·
+                  </span>
+                )}
+              </Fragment>
+            ))}
+          </div>
+        )}
+      </div>
     </motion.div>
   );
 }

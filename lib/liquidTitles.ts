@@ -2,9 +2,13 @@
 
 /** The page titles that exist as liquid chrome, with each picture's width (its margins included). */
 export const LIQUID_TITLES: Record<string, { slug: string; width: number }> = {
-  "Computer Science": {
-    "slug": "computer-science",
-    "width": 9.731
+  "Computer": {
+    "slug": "computer",
+    "width": 5.763
+  },
+  "Science": {
+    "slug": "science",
+    "width": 4.642
   },
   "Henry Kanaskie": {
     "slug": "henry-kanaskie",

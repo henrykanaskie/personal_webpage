@@ -1,10 +1,23 @@
 "use client";
 
+import { useState } from "react";
 import Modal, { CloseButton } from "./Modal";
 import { LINKS } from "@/lib/site";
 import { spill } from "@/lib/spill";
+import RESUME_PAGES from "@/lib/resumePages.json";
+
+/**
+ * Phones and tablets can't show a PDF inside a page: iOS draws a dead first
+ * page at best, Android nothing. They get pictures of the pages instead
+ * (scripts/resume-pages.mjs, drawn from the PDF before every build).
+ */
+function showsPdfInPage(): boolean {
+  return window.matchMedia("(pointer: fine) and (min-width: 768px)").matches && navigator.pdfViewerEnabled !== false;
+}
 
 export default function ResumeModal({ isDark, onClose }: { isDark: boolean; onClose: () => void }) {
+  const [inPage] = useState(showsPdfInPage); // the pop-up only ever opens on a click, so never on the server
+
   return (
     <Modal isDark={isDark} onClose={onClose} className="max-w-3xl">
       <div className="sticky top-0 z-10 flex justify-between items-center p-4">
@@ -28,24 +41,38 @@ export default function ResumeModal({ isDark, onClose }: { isDark: boolean; onCl
         </a>
         <CloseButton onClick={onClose} />
       </div>
-      <div className="p-6 pt-0 relative z-[1]">
-        <div className="w-full rounded-lg" style={{ height: "80vh", overflow: "hidden", position: "relative" }}>
-          <iframe
-            src={`${LINKS.resumePdf}#toolbar=0&navpanes=0`}
-            style={{
-              border: "none",
-              outline: "none",
-              position: "absolute",
-              top: "-4px",
-              left: "-4px",
-              width: "calc(100% + 8px)",
-              height: "calc(100% + 8px)",
-              colorScheme: "light",
-            }}
-            title="Resume"
-          />
+      {inPage ? (
+        <div className="p-6 pt-0 relative z-[1]">
+          <div className="w-full rounded-lg" style={{ height: "80vh", overflow: "hidden", position: "relative" }}>
+            <iframe
+              src={`${LINKS.resumePdf}#toolbar=0&navpanes=0`}
+              style={{
+                border: "none",
+                outline: "none",
+                position: "absolute",
+                top: "-4px",
+                left: "-4px",
+                width: "calc(100% + 8px)",
+                height: "calc(100% + 8px)",
+                colorScheme: "light",
+              }}
+              title="Resume"
+            />
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="p-3 pt-0 relative z-[1]">
+          {RESUME_PAGES.map((page, i) => (
+            <a key={page.src} href={LINKS.resumePdf} target="_blank" rel="noopener" className="block mb-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={page.src} width={page.width} height={page.height} alt={`Resume, page ${i + 1}. Opens the PDF.`} className="block w-full h-auto rounded-lg" />
+            </a>
+          ))}
+          <p className="text-center pb-2" style={{ color: "var(--ink-2)", fontSize: "0.8rem" }}>
+            Tap the page to open it full size
+          </p>
+        </div>
+      )}
     </Modal>
   );
 }
