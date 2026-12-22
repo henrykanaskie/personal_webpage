@@ -156,7 +156,8 @@ python3 svgs/convert.py <name>
 ```
 
 This pins how much to keep in `svgs/drawings.json` (the most outlines that fit
-the 400 KB budget, largest first), writes `svgs/<name>Paths.ts`, and writes
+the 400 KB budget, largest first), slims it (`svgs/slim.py`: short polylines,
+lines traced twice drawn once), writes `svgs/<name>Paths.ts`, and writes
 `svgs/preview/<name>.html` showing what the site will draw at card-corner size
 and large, on both sheets, next to the full trace. Open the preview (or render
 it with headless Chromium and look at it yourself) and judge the thumbnail. Act

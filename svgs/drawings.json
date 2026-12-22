@@ -62,6 +62,13 @@
     },
     "groundControl": {
       "keep": 1752
+    },
+    "sat": {
+      "keep": 74,
+      "precision": null,
+      "drop": [
+        3504
+      ]
     }
   }
 }
