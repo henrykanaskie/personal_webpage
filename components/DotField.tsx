@@ -642,14 +642,13 @@ export default function DotField() {
       // A theme switch repaints the paper even if nothing else is moving.
       const themeObs = new MutationObserver(() => wake());
       // The drawings (lib/drawings): one texture each, re-uploaded when the theme
-      // or its image changes. A drawing's SVG is hidden only while it's painted here.
+      // or its image changes. A drawing's own canvas is emptied only while it's painted here.
       const drawTex = new Map<Drawing, { tex: WebGLTexture; theme: string; size: number; bytes: number; used: number }>();
       // Textures are kept within a memory budget (about every drawing on the
       // page at its size), so scrolling back doesn't re-rasterise one and flip
       // it to its unfrosted SVG under the glass while it does.
       const TEX_BUDGET = 96 * 1024 * 1024;
-      // rasters are made one at a time, in idle moments (a drawing is ~1,200
-      // paths), and held only until they're uploaded
+      // rasters are made one at a time, in idle moments, and held only until they're uploaded
       const pending = new Set<Drawing>();
       const ready = new Map<Drawing, { theme: string; canvas: HTMLCanvasElement }>();
       let rasterChain: Promise<void> = Promise.resolve();
@@ -657,8 +656,8 @@ export default function DotField() {
       const idle = () => new Promise<void>((res) => (window.requestIdleCallback ? window.requestIdleCallback(() => res(), { timeout: 300 }) : window.setTimeout(res, 50)));
       const requestRaster = (d: Drawing, theme: string) => {
         pending.add(d);
-        rasterChain = rasterChain.then(idle).then(async () => {
-          const c = disposed ? null : await d.raster(theme === "dark");
+        rasterChain = rasterChain.then(idle).then(() => {
+          const c = disposed ? null : d.raster(theme === "dark");
           pending.delete(d);
           if (c && !disposed) { ready.set(d, { theme, canvas: c }); wake(); }
         });
@@ -670,6 +669,7 @@ export default function DotField() {
         if (on === hidden.has(d)) return;
         if (on) hidden.add(d); else hidden.delete(d);
         d.svg.style.visibility = on ? "hidden" : "";
+        d.handOver(on);
       };
       const showAll = () => { for (const d of Array.from(hidden)) setHidden(d, false); };
       const offDrawings = onDrawingsChange(() => wake());
@@ -805,8 +805,10 @@ export default function DotField() {
         let dsig = "";
         const theme = dark ? "dark" : "light";
         for (const d of allDrawings()) {
-          let on = false;
-          const m = texLod && d.svg.isConnected ? d.svg.getScreenCTM() : null;
+          let on = false, seen = true;
+          // (one that's display: none, like the titles' on a phone, has no
+          // boxes, and its CTM would place it at one px a unit)
+          const m = texLod && d.svg.getClientRects().length ? d.svg.getScreenCTM() : null;
           if (m) {
             const b = d.box;
             const xs = [b.x, b.x + b.w], ys = [b.y, b.y + b.h];
@@ -817,6 +819,7 @@ export default function DotField() {
             }
             const near = x1 > -w * 0.5 && x0 < w * 1.5 && y1 > -h && y0 < h * 2;
             const inView = x1 > -40 && x0 < w + 40 && y1 > -40 && y0 < h + 40;
+            seen = inView;
             let t = drawTex.get(d);
             if (near && (!t || t.theme !== theme)) {
               const r = ready.get(d);
@@ -858,8 +861,10 @@ export default function DotField() {
               on = true;
             }
           }
-          // the SVG stays until the canvas has faded in, or the drawing would dip
-          setHidden(d, on && revealAt > 0 && now - revealAt > REVEAL_MS);
+          // its own canvas stays until this one has faded in, or the drawing
+          // would dip; off screen it's left as it is, since handing it back
+          // repaints it
+          if (seen) setHidden(d, on && revealAt > 0 && now - revealAt > REVEAL_MS);
         }
         // within the budget: the least recently drawn go first
         let bytes = 0;

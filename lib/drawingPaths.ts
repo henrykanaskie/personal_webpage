@@ -1,5 +1,5 @@
 // ─── Line drawings' path data, loaded on demand ─────────────────────────────
-// The drawings are about 4MB of path strings. Imported statically they went
+// The drawings were about 4MB of path strings. Imported statically they went
 // out twice with the CS page (in its HTML and in its JS) before anything was
 // interactive. Each is now its own chunk, fetched when the drawing comes
 // near the screen (`AnimatedSvg`), and shared by every copy of it.

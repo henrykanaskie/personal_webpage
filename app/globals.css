@@ -617,18 +617,6 @@ html.paper-gl .glass-panel[data-liquid] {
   }
 }
 
-/* Line drawings: every path is normalised to length 1 (pathLength="1"), so one
-   dash the length of the path, offset by its whole length, hides it; the
-   transition to 0 draws it. Started once by adding .drawn. */
-.line-draw path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-}
-.line-draw.drawn path {
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset var(--draw-dur, 3s) cubic-bezier(0.45, 0, 0.25, 1);
-}
-
 /* Info bubbles: frosted bubbles you can still see through. They're small, so
    they can afford a real (light) backdrop blur, which the page-wide panels
    can't. A thin-film sheen at the rim and a little inner light give them
