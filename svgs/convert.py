@@ -16,8 +16,12 @@ svgs/drawings.json, so a rerun always gives the same file. A new drawing gets
 the most outlines that fit its byte budget, after rounding coordinates to
 `precision` decimals (0.1 of a unit is far below a pixel at card size) and
 dropping the spaces a path doesn't need. Entries with "precision": null are
-the original drawings, kept exactly as they were first converted (whole
-paths, full precision).
+the original drawings, trimmed by whole path as they were first converted;
+"drop" lists source paths to leave out (the satellite's traced canvas border).
+
+Every drawing is then slimmed (slim.py): curves become short polylines, and
+lines traced twice are drawn once. It looks the same at the site's scale, at
+about a seventh of the download.
 """
 
 import argparse
@@ -27,6 +31,8 @@ import json
 import re
 import sys
 from pathlib import Path
+
+from slim import slim
 
 ROOT = Path(__file__).resolve().parent
 MANIFEST = ROOT / "drawings.json"
@@ -39,8 +45,10 @@ NUMBER = re.compile(r"-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 # to 400 KB, the truck and satellite still read at card size with about 20% of
 # their linework, so share alone says little; the thumbnail is the real test.
 SPARSE_SHARE = 0.15
-# Most <path> elements a drawing may have: each one animates on its own.
-MAX_PATHS = 400
+# Most <path> elements a drawing may have: each one animates on its own, and
+# is restyled every frame while it does. At 400, scrolling the CS page dropped
+# about 30 frames as the cards drew; at 120, none.
+MAX_PATHS = 120
 DENSE_SOURCE = 5000
 
 
@@ -120,24 +128,26 @@ def build(name, entry, defaults):
     precision = entry.get("precision", defaults["precision"])
     paths = source_paths(name)
     if precision is None:
-        units = list(enumerate(paths))
+        drop = set(entry.get("drop", ()))
+        units = [(i, p) for i, p in enumerate(paths) if i not in drop]
     else:
         units = [(i, s) for i, p in enumerate(paths) for s in split(compact(p, precision))]
     if entry.get("keep") is None:
         entry["keep"] = pick_keep(units, entry.get("budget_kb", defaults["budget_kb"]))
     kept = trim(units, entry["keep"], None if precision is None else 4)
-    ts = render_ts(name, kept)
-
     share = sum(map(len, kept)) / max(sum(len(u) for _, u in units), 1)
+    trimmed_kb = sum(map(len, kept)) / 1024
+    kept = slim(kept)
+    ts = render_ts(name, kept)
     raw_kb = len(ts.encode()) / 1024
     gz_kb = len(gzip.compress(ts.encode())) / 1024
     report = [
         f"{name}: kept {min(entry['keep'], len(units))} of {len(units)} outlines in {len(kept)} paths,"
         f" {share:.0%} of the linework",
-        f"  {raw_kb:.0f} KB ({gz_kb:.0f} KB gzipped), precision {precision}",
+        f"  {raw_kb:.0f} KB ({gz_kb:.0f} KB gzipped), slimmed from {trimmed_kb:.0f} KB",
     ]
     budget = entry.get("budget_kb", defaults["budget_kb"])
-    if raw_kb > budget * 1.05 and precision is not None:
+    if trimmed_kb > budget * 1.05 and precision is not None:
         report.append(f"  ! over the {budget} KB budget: lower keep, or simplify the drawing")
     if share < SPARSE_SHARE:
         report.append("  ! sparse: most of the linework is cut. Check the thumbnail; if it no longer reads,"
