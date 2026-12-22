@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useEffect, useId, useRef, useState } from "react";
+import { whenIdle } from "@/lib/idle";
 import { useIsDark } from "@/hooks/useIsDark";
 import { rasterDrawing, registerDrawing } from "@/lib/drawings";
 import { loadDrawing, type DrawingName } from "@/lib/drawingPaths";
@@ -89,6 +90,12 @@ function wireTexture(dark: boolean): string {
   return (texCache[key] = c.toDataURL());
 }
 
+// A drawing is up to a couple of hundred paths, and only its stroke's texture
+// changes with the theme, so the paths don't render again for it.
+const Paths = memo(function Paths({ paths }: { paths: string[] }) {
+  return paths.map((path, index) => <path key={index} d={path} pathLength={1} />);
+});
+
 // Line drawings draw themselves once, the first time they're asked to, and stay
 // drawn. The stroke animation is a CSS transition (see `.line-draw` in
 // globals.css) started by a single class change: it used to be one JS-driven
@@ -138,6 +145,8 @@ function AnimatedSvg({ drawing, size = 240, strokeWidth = 0.8, drawn: asked, rot
   useEffect(() => {
     setWire({ dark, url: wireTexture(dark) });
   }, [dark]);
+  // ... and the other theme's, ahead of time (built once, whoever asks first)
+  useEffect(() => whenIdle(() => void wireTexture(!document.documentElement.classList.contains("dark"))), []);
   const tex = wire?.url ?? null;
 
   // Once it has finished drawing itself, the drawing is handed to the paper
@@ -200,9 +209,7 @@ function AnimatedSvg({ drawing, size = 240, strokeWidth = 0.8, drawn: asked, rot
           strokeLinejoin="round"
           style={{ "--draw-dur": `${duration}s` } as React.CSSProperties}
         >
-          {paths?.map((path, index) => (
-            <path key={index} d={path} pathLength={1} />
-          ))}
+          {paths && <Paths paths={paths} />}
         </g>
       </svg>
     </div>

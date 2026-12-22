@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useIsDark } from "@/hooks/useIsDark";
 import { CS_SECTIONS, type CsSection } from "@/lib/site";
 
 /**
@@ -77,12 +78,11 @@ export function useSectionScroll() {
 export default function SectionIndicator({
   active,
   fillRef,
-  isDark,
 }: {
   active: CsSection;
   fillRef: React.RefObject<HTMLDivElement | null>;
-  isDark: boolean;
 }) {
+  const isDark = useIsDark();
   return (
     <div
       className="hidden md:flex flex-col items-center"

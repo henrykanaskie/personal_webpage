@@ -20,8 +20,7 @@ import { paper, photo } from "./tokens";
 // Where the browser has View Transitions the theme swaps at once, the old page
 // is held as a snapshot, and each plate is a window onto the new theme, so the
 // new page is always right behind the plates, never a blank sheet. The window
-// is a paint worklet mask in Chromium and a per-frame stack of CSS mask layers
-// elsewhere (the same geometry, from `reveal` below). The seams and sparks
+// is one clip-path, rewritten each frame (`clipPath`). The seams and sparks
 // are a canvas carried above both snapshots under its own
 // view-transition-name, so it stays live while the snapshots are held.
 //
@@ -50,10 +49,9 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const easeOut = (k: number) => 1 - Math.pow(1 - k, 3);
 
 // The part of a plate that has slid home at time t, as flat [x, y, w, h]
-// rects (none, one, or two for leaves). Written with nothing from outside its
-// own body, because the paint worklet gets a copy of its source.
-function reveal(p: number[], t: number, trace: number, slide: number): number[] {
-  const k = (t - p[4] - trace) / slide;
+// rects (none, one, or two for leaves).
+function reveal(p: Plate, t: number): number[] {
+  const k = (t - p[4] - TRACE) / SLIDE;
   if (k <= 0) return [];
   if (k >= 1) return [p[0], p[1], p[2], p[3]];
   // a servo: pulls away, runs, and brakes hard into place
@@ -269,7 +267,7 @@ function makeHud(opts: { x: number; y: number; w: number; h: number; plates: Pla
     for (const p of plates) {
       const tp = t - p[4];
       if (tp <= 0) continue;
-      const r = reveal(p, t, TRACE, SLIDE);
+      const r = reveal(p, t);
       if (cover) cover(p, r);
       const q = clamp01(tp / TRACE);
       const k = clamp01((tp - TRACE) / SLIDE);
@@ -406,73 +404,42 @@ function curtain(x: number, y: number, toDark: boolean, photoSide: boolean, appl
 
 // ─── The morph ──────────────────────────────────────────────────────────────
 
-// The paint worklet: the new page's mask, every plate's slid-home part. The
-// plates arrive once as a flat list of numbers in --vt-plates.
-const WORKLET = `
-const reveal = (${reveal.toString()});
-let key = "", plates = [];
-registerPaint("assembly", class {
-  static get inputProperties() {
-    return ["--vt-t", "--vt-plates", "--vt-trace", "--vt-slide"];
-  }
-  paint(ctx, size, props) {
-    const n = (k) => parseFloat(props.get(k).toString()) || 0;
-    const src = props.get("--vt-plates").toString();
-    if (src !== key) {
-      key = src;
-      const v = src.trim().split(/\\s+/).map(Number);
-      plates = [];
-      for (let i = 0; i + 8 <= v.length; i += 8) plates.push(v.slice(i, i + 8));
-    }
-    const t = n("--vt-t"), trace = n("--vt-trace"), slide = n("--vt-slide");
-    ctx.fillStyle = "#000";
-    ctx.beginPath();
-    for (const p of plates) {
-      const r = reveal(p, t, trace, slide);
-      for (let i = 0; i < r.length; i += 4) ctx.rect(r[i] - 0.5, r[i + 1] - 0.5, r[i + 2] + 1, r[i + 3] + 1);
-    }
-    ctx.fill();
-  }
-});
-`;
-
-let setup: Promise<"paint" | "css"> | null = null;
-function prepare(): Promise<"paint" | "css"> {
-  if (setup) return setup;
-  const css = CSS as unknown as {
-    registerProperty?: (d: { name: string; syntax: string; inherits: boolean; initialValue: string }) => void;
-    paintWorklet?: { addModule: (url: string) => Promise<void> };
-  };
-  // --vt-t has to be a registered number so it can be animated
-  try {
-    css.registerProperty?.({ name: "--vt-t", syntax: "<number>", inherits: true, initialValue: "0" });
-  } catch {
-    // already registered (a hot reload)
-  }
-  setup = css.paintWorklet
-    ? css.paintWorklet
-        .addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })))
-        .then(() => "paint" as const, () => "css" as const)
-    : Promise.resolve("css" as const);
-  return setup;
+/**
+ * Gets the other theme ready ahead of a switch: its title pictures (only the
+ * theme on show is loaded with the page, so the first switch used to wait on
+ * the network and decode them mid-assembly).
+ */
+export function warmTheme() {
+  if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  const other = document.documentElement.classList.contains("dark") ? "light" : "dark";
+  const urls = new Set<string>();
+  document.querySelectorAll<HTMLElement>(".liquid-title").forEach((el) => {
+    const m = el.style.getPropertyValue(`--${other}`).match(/url\("?(.+?)"?\)/);
+    if (m) urls.add(m[1]);
+  });
+  for (const [cls, name] of [["liquid-word", "cards"], ["metal-bead", "bead"], ["metal-frame", "frame"]])
+    if (document.getElementsByClassName(cls).length) urls.add(`/titles/${name}-${other}.webp`);
+  urls.forEach((src) => {
+    const img = new Image();
+    img.src = src;
+    img.decode().catch(() => {});
+  });
 }
 
-// Without the worklet: the same mask as a stack of CSS mask layers, one solid
-// layer per slid-home rect, rewritten each frame.
-function cssMask(plates: Plate[], t: number) {
-  const img: string[] = [], size: string[] = [], pos: string[] = [];
+// The window onto the new page: one clip-path, every slid-home rect a subpath.
+// It replaced two dearer ways: a stack of mask layers, one per rect, in a
+// stylesheet rewritten each frame (Safari: hundreds of layers and the whole page
+// restyled, about half the frames this gets) and a paint worklet in Chromium.
+function clipPath(plates: Plate[], t: number) {
+  let d = "";
   for (const p of plates) {
-    const r = reveal(p, t, TRACE, SLIDE);
+    const r = reveal(p, t);
     for (let i = 0; i < r.length; i += 4) {
-      img.push("linear-gradient(#000,#000)");
-      size.push(`${(r[i + 2] + 1).toFixed(1)}px ${(r[i + 3] + 1).toFixed(1)}px`);
-      pos.push(`${(r[i] - 0.5).toFixed(1)}px ${(r[i + 1] - 0.5).toFixed(1)}px`);
+      const x = r[i] - 0.5, y = r[i + 1] - 0.5, w = r[i + 2] + 1, h = r[i + 3] + 1;
+      d += `M${x.toFixed(1)} ${y.toFixed(1)}h${w.toFixed(1)}v${h.toFixed(1)}h${(-w).toFixed(1)}z`;
     }
   }
-  const rule = img.length
-    ? `mask-image:${img.join(",")};mask-size:${size.join(",")};mask-position:${pos.join(",")};mask-repeat:no-repeat;`
-    : "mask-image:linear-gradient(transparent,transparent);";
-  return `html.vt-css::view-transition-new(root){${rule}}`;
+  return `path("${d || "M0 0z"}")`;
 }
 
 function morph(x: number, y: number, toDark: boolean, apply: () => void) {
@@ -484,62 +451,52 @@ function morph(x: number, y: number, toDark: boolean, apply: () => void) {
   const T_HOME = last + TRACE + SLIDE;
   const hud = makeHud({ x, y, w, h, plates, toDark });
   hud.canvas.style.setProperty("view-transition-name", "vt-hud");
-  const vars: Record<string, string> = {
-    "--vt-plates": plates.map((p) => p.map((v) => +v.toFixed(2)).join(" ")).join(" "),
-    "--vt-trace": `${TRACE}`,
-    "--vt-slide": `${SLIDE}`,
-  };
-  let sheet: HTMLStyleElement | null = null;
   let raf = 0;
   const done = () => {
     cancelAnimationFrame(raf);
-    root.classList.remove("vt-assembly", "vt-paint", "vt-css");
-    for (const k of Object.keys(vars)) root.style.removeProperty(k);
+    root.classList.remove("vt-assembly");
     hud.canvas.remove();
-    sheet?.remove();
     running = false;
   };
 
-  prepare().then((mode) => {
-    for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
-    root.classList.add("vt-assembly", mode === "paint" ? "vt-paint" : "vt-css");
-    if (mode === "css") {
-      sheet = document.createElement("style");
-      sheet.textContent = cssMask(plates, 0);
-      document.head.appendChild(sheet);
-    }
-    let vt: { ready: Promise<void>; finished: Promise<void> };
-    try {
-      // the HUD joins in the new state only, so it's carried live above both snapshots
-      vt = (document as Document & { startViewTransition: (cb: () => void) => typeof vt }).startViewTransition(() => {
-        apply();
-        document.body.appendChild(hud.canvas);
-      });
-    } catch {
+  root.classList.add("vt-assembly");
+  let vt: { ready: Promise<void>; finished: Promise<void> };
+  try {
+    // the HUD joins in the new state only, so it's carried live above both snapshots
+    vt = (document as Document & { startViewTransition: (cb: () => void) => typeof vt }).startViewTransition(() => {
       apply();
-      done();
-      return;
-    }
-    vt.ready
-      .then(() => {
-        // --vt-t runs from 0 to the end, in seconds; the worklet's mask follows
-        // it, and it keeps the transition open until the last lock has faded
-        root.animate({ "--vt-t": [0, T_END] } as unknown as Keyframe[], {
-          duration: T_END * 1000,
-          easing: "linear",
-          fill: "forwards",
-          pseudoElement: "::view-transition-new(root)",
-        });
-        const t0 = performance.now();
-        const frame = (now: number) => {
-          const t = (now - t0) / 1000;
-          hud.draw(t);
-          if (sheet) sheet.textContent = t >= T_HOME ? "" : cssMask(plates, t);
-          if (t < T_END) raf = requestAnimationFrame(frame);
-        };
+      document.body.appendChild(hud.canvas);
+    });
+  } catch {
+    apply();
+    done();
+    return;
+  }
+  vt.ready
+    .then(() => {
+      // The clip is set through a paused animation on the snapshot itself, so a
+      // new frame of it touches nothing else on the page. The transition stays
+      // open for as long as that animation exists: until the last lock has faded.
+      const clip = (t: number): Keyframe[] => {
+        const clipTo = t >= T_HOME ? "none" : clipPath(plates, t);
+        return [{ clipPath: clipTo }, { clipPath: clipTo }];
+      };
+      const reveals = root.animate(clip(0), { duration: 1000, fill: "both", pseudoElement: "::view-transition-new(root)" });
+      reveals.pause();
+      // if frames stall, never hold the page
+      window.setTimeout(() => reveals.cancel(), (T_END + 1) * 1000);
+      let home = false;
+      const t0 = performance.now();
+      const frame = (now: number) => {
+        const t = (now - t0) / 1000;
+        if (t >= T_END) return reveals.cancel();
+        hud.draw(t);
+        if (!home) (reveals.effect as KeyframeEffect).setKeyframes(clip(t));
+        home = t >= T_HOME;
         raf = requestAnimationFrame(frame);
-      })
-      .catch(() => {});
-    vt.finished.then(done, done);
-  });
+      };
+      raf = requestAnimationFrame(frame);
+    })
+    .catch(() => {});
+  vt.finished.then(done, done);
 }

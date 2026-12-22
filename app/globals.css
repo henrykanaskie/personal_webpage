@@ -716,16 +716,15 @@ html:not(.lens) .glass-bubble::before {
 /* The theme assembly (lib/themeTransition.ts): the old page is held as a
    snapshot and the new one shows through plates sliding into place. No
    crossfade: the snapshot stays opaque until the plates have covered it. The
-   HUD (seams, sparks, reticle) is its own live group above both. Without the
-   paint worklet, the mask is a per-frame stylesheet the script writes. */
+   HUD (seams, sparks, reticle) is its own live group above both. */
 html.vt-assembly::view-transition-old(root),
 html.vt-assembly::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-html.vt-paint::view-transition-new(root) {
-  -webkit-mask-image: paint(assembly);
-  mask-image: paint(assembly);
+/* closed until the first clip is set, or the new page flashes whole */
+html.vt-assembly::view-transition-new(root) {
+  clip-path: path("M0 0z");
 }
 html.vt-assembly::view-transition-group(vt-hud),
 html.vt-assembly::view-transition-new(vt-hud) {
