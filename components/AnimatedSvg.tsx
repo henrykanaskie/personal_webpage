@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { useIsDark } from "@/hooks/useIsDark";
-import { rasterDrawing, registerDrawing } from "@/lib/drawings";
+import { gridFor, rasterDrawing, registerDrawing, toGrid } from "@/lib/drawings";
 import { drawEase, parseLineArt, strokeAll, strokeBetween, type LineArt } from "@/lib/lineArt";
 import { loadDrawing, type DrawingName } from "@/lib/drawingPaths";
 
@@ -144,15 +144,17 @@ function AnimatedSvg({ drawing, size = 240, strokeWidth = 0.8, drawn, rotate = 0
   // what has been drawn so far. Returns the pen, ready to add to it.
   const repaint = useRef<() => Parameters<typeof strokeAll>[0] | null>(() => null);
   repaint.current = () => {
-    const c = canvasRef.current, ctx = c?.getContext("2d");
-    if (!c || !ctx || !art) return null;
-    const b = padded(art, strokeWidth);
-    // two pixels per CSS pixel on any screen: the browser resamples a rotated
-    // canvas, and at one the thin lines broke into dots
-    const k = Math.min(cssPerUnit(svgRef.current) * 2, 2048 / b.w, 2048 / b.h);
-    c.width = Math.ceil(b.w * k);
-    c.height = Math.ceil(b.h * k);
-    ctx.setTransform(c.width / b.w, 0, 0, c.height / b.h, (-b.x * c.width) / b.w, (-b.y * c.height) / b.h);
+    const c = canvasRef.current, svg = svgRef.current, ctx = c?.getContext("2d");
+    if (!c || !svg || !ctx || !art) return null;
+    const g = gridFor(svg, padded(art, strokeWidth));
+    c.width = g.w;
+    c.height = g.h;
+    const pct = (units: number) => `${(units / VIEW.w) * 100}%`;
+    c.style.left = pct(g.x - VIEW.x);
+    c.style.top = pct(g.y - VIEW.y + (VIEW.w - VIEW.h) / 2);
+    c.style.width = pct(g.w / g.k);
+    c.style.height = pct(g.h / g.k);
+    toGrid(ctx, g);
     const pen = { ctx, ink: wireInk(ctx, dark), width: strokeWidth };
     if (ink.current.done >= 1) strokeAll(pen, art);
     else if (ink.current.done > 0) strokeBetween(pen, art, 0, ink.current.done);
@@ -193,20 +195,22 @@ function AnimatedSvg({ drawing, size = 240, strokeWidth = 0.8, drawn, rotate = 0
     return registerDrawing({
       svg,
       box,
-      // about one texel per device pixel
-      raster: (dark) =>
-        rasterDrawing(art, box, cssPerUnit(svg) * Math.min(window.devicePixelRatio || 1, 2), strokeWidth, (ctx) => wireInk(ctx, dark)),
-      handOver: (on) => {
+      raster: (dark) => rasterDrawing(art, gridFor(svg, box), strokeWidth, (ctx) => wireInk(ctx, dark)),
+      handOver: (on, fade) => {
         ink.current.handed = on;
         const c = canvasRef.current;
-        if (!on) repaint.current();
-        else if (c) c.width = c.height = 0; // let its memory go
+        if (!c) return;
+        c.getAnimations().forEach((a) => a.cancel());
+        if (!on) return void repaint.current();
+        const empty = () => void (c.width = c.height = 0); // let its memory go
+        if (!fade) return empty();
+        // over DotField's copy: the browser places a rotated box to the nearest
+        // pixel, so the two can sit a fraction of one apart
+        c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-out" }).onfinish = empty;
       },
     });
   }, [settled, art, strokeWidth]);
 
-  const b = art && padded(art, strokeWidth);
-  const pct = (units: number) => `${(units / VIEW.w) * 100}%`;
   return (
     <div
       ref={boxRef}
@@ -217,18 +221,15 @@ function AnimatedSvg({ drawing, size = 240, strokeWidth = 0.8, drawn, rotate = 0
         transform: rotate ? `rotate(${rotate}deg)` : undefined,
       }}
     >
-      {b && (
+      {art && (
         <canvas
           ref={canvasRef}
           width={0}
           height={0}
           aria-hidden
           style={{
+            // placed by repaint, on the grid it's stroked on
             position: "absolute",
-            left: pct(b.x - VIEW.x),
-            top: pct(b.y - VIEW.y + (VIEW.w - VIEW.h) / 2),
-            width: pct(b.w),
-            height: pct(b.h),
             maxWidth: "none",
             pointerEvents: "none",
           }}
@@ -249,12 +250,6 @@ function AnimatedSvg({ drawing, size = 240, strokeWidth = 0.8, drawn, rotate = 0
 function padded({ box }: LineArt, strokeWidth: number) {
   const pad = strokeWidth * 2 + 6;
   return { x: box.x - pad, y: box.y - pad, w: box.w + pad * 2, h: box.h + pad * 2 };
-}
-
-/** CSS pixels per drawing unit at its size right now. */
-function cssPerUnit(svg: SVGSVGElement | null) {
-  const m = svg?.getScreenCTM();
-  return m ? Math.hypot(m.a, m.b) : 3;
 }
 
 export default memo(AnimatedSvg);

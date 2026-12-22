@@ -96,7 +96,7 @@ float glassDot(vec2 p, vec2 off) {
 // The line drawings on the paper (lib/drawings), premultiplied, blurred by
 // the glass's 1.6px. Each shader defines it: DotField paints the drawings;
 // LiquidBud has none.
-vec4 drawings(vec2 p, float blur);
+vec4 drawings(vec2 p);
 // d: signed distance to the glass outline (negative inside); n: outward normal.
 // The page as the glass sees it: the dots blurred (analytically), the
 // drawings over them blurred by the same 1.6px, all bent through the lens.
@@ -113,7 +113,7 @@ vec3 glassFrost(vec2 p, vec2 off, float d, vec2 n) {
   vec2 v = -n * tilt * 18.9; // zero across the flat middle
   vec3 dots = vec3(glassDot(p + v, off), glassDot(p + v * 1.07, off), glassDot(p + v * 1.14, off));
   vec3 col = mix(uBg, uDot, dots * uDotA);
-  vec4 dr = drawings(p + v * 1.07, 1.6);
+  vec4 dr = drawings(p + v * 1.07);
   return col * (1.0 - dr.a) + dr.rgb;
 }
 // saturate(1.25) brightness(lift), exactly as the CSS filters do them (the

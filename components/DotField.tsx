@@ -6,7 +6,7 @@ import { frame as motionFrame, cancelFrame, type FrameData } from "framer-motion
 import { paper } from "@/lib/tokens";
 import { budTicks, buds, glassDriver, onBudsChange, releaseBuds, setRingHole, stepBuds } from "@/lib/liquid";
 import { GLSL_GLASS, compileFullscreen, rgb, uniforms } from "@/lib/gl";
-import { type Drawing, allDrawings, onDrawingsChange } from "@/lib/drawings";
+import { type Drawing, type Raster, allDrawings, onDrawingsChange } from "@/lib/drawings";
 
 // ─── DotField ───────────────────────────────────────────────────────────────
 // The page's dot grid, redrawn in WebGL as one fixed backdrop behind every CS
@@ -71,7 +71,6 @@ uniform vec4 uBudD[2];
 uniform vec4 uBudP[2];
 uniform vec4 uBudS[2];
 uniform float uNBud;
-uniform float uDrawL[4];   // each drawing's own mip level at this size (texels per device px)
 uniform float uDrawO[4];   // and its opacity (its wrapper fades with its card)
 ${GLSL_GLASS}
 // One drawing at p, premultiplied. Only pixels inside a drawing's box read
@@ -80,43 +79,31 @@ ${GLSL_GLASS}
 // compiles before the first frame).
 vec2 drawUV(vec3 A, vec3 B, vec2 p) { return vec2(dot(A, vec3(p, 1.0)), dot(B, vec3(p, 1.0))); }
 bool offBox(vec2 uv) { return uv.x < -0.02 || uv.y < -0.02 || uv.x > 1.02 || uv.y > 1.02; }
-// sharp: the full-resolution image (the texture holds up to 2x the screen's
-// pixels, from rounding to a power of two, so its own level would blend in
-// the next, softer one)
-vec4 drawSharp(sampler2D t, vec3 A, vec3 B, float base, vec2 p) {
+// Its texture holds the drawing twice (lib/drawings): sharp, and at half the
+// size already frosted by the glass's 1.6px. Blurred here from the mips, four
+// reads a pixel, the frost had a weave to it and jumped as a drawing arrived.
+vec4 drawAt(sampler2D t, vec3 A, vec3 B, float level, vec2 p) {
   vec2 uv = drawUV(A, B, p);
   if (offBox(uv)) return vec4(0.0);
-  return TEXL(t, uv, max(0.0, base - 1.0));
-}
-// Frosted: four reads on the diagonals at sigma/sqrt2, each from a mip level
-// about as soft (a trilinear read at level L spreads about 2^L / 2 texels),
-// so they merge into one Gaussian of sigma = blur css px (the bubbles'
-// frost): no ghosted double lines, no mip blockiness.
-vec4 drawFrost(sampler2D t, vec3 A, vec3 B, float base, vec2 p, float blur) {
-  vec2 uv = drawUV(A, B, p);
-  if (offBox(uv)) return vec4(0.0);
-  vec2 ex = vec2(A.x, B.x) * blur * 0.707, ey = vec2(A.y, B.y) * blur * 0.707;
-  float lod = max(0.0, base + log2(blur * 1.414 * uDpr));
-  return (TEXL(t, uv + ex + ey, lod) + TEXL(t, uv + ex - ey, lod)
-    + TEXL(t, uv - ex + ey, lod) + TEXL(t, uv - ex - ey, lod)) * 0.25;
+  return TEXL(t, uv, level);
 }
 vec4 over(vec4 top, vec4 under) { return top + under * (1.0 - top.a); }
 // the drawings on bare paper, sharp
 vec4 drawingsSharp(vec2 p) {
   vec4 c = vec4(0.0);
-  if (uNDraw > 0.5) c = drawSharp(uDraw0, uDrawA[0], uDrawB[0], uDrawL[0], p) * uDrawO[0];
-  if (uNDraw > 1.5) c = over(drawSharp(uDraw1, uDrawA[1], uDrawB[1], uDrawL[1], p) * uDrawO[1], c);
-  if (uNDraw > 2.5) c = over(drawSharp(uDraw2, uDrawA[2], uDrawB[2], uDrawL[2], p) * uDrawO[2], c);
-  if (uNDraw > 3.5) c = over(drawSharp(uDraw3, uDrawA[3], uDrawB[3], uDrawL[3], p) * uDrawO[3], c);
+  if (uNDraw > 0.5) c = drawAt(uDraw0, uDrawA[0], uDrawB[0], 0.0, p) * uDrawO[0];
+  if (uNDraw > 1.5) c = over(drawAt(uDraw1, uDrawA[1], uDrawB[1], 0.0, p) * uDrawO[1], c);
+  if (uNDraw > 2.5) c = over(drawAt(uDraw2, uDrawA[2], uDrawB[2], 0.0, p) * uDrawO[2], c);
+  if (uNDraw > 3.5) c = over(drawAt(uDraw3, uDrawA[3], uDrawB[3], 0.0, p) * uDrawO[3], c);
   return c;
 }
 // the drawings as the glass sees them (glassSurface in lib/gl.ts)
-vec4 drawings(vec2 p, float blur) {
+vec4 drawings(vec2 p) {
   vec4 c = vec4(0.0);
-  if (uNDraw > 0.5) c = drawFrost(uDraw0, uDrawA[0], uDrawB[0], uDrawL[0], p, blur) * uDrawO[0];
-  if (uNDraw > 1.5) c = over(drawFrost(uDraw1, uDrawA[1], uDrawB[1], uDrawL[1], p, blur) * uDrawO[1], c);
-  if (uNDraw > 2.5) c = over(drawFrost(uDraw2, uDrawA[2], uDrawB[2], uDrawL[2], p, blur) * uDrawO[2], c);
-  if (uNDraw > 3.5) c = over(drawFrost(uDraw3, uDrawA[3], uDrawB[3], uDrawL[3], p, blur) * uDrawO[3], c);
+  if (uNDraw > 0.5) c = drawAt(uDraw0, uDrawA[0], uDrawB[0], 1.0, p) * uDrawO[0];
+  if (uNDraw > 1.5) c = over(drawAt(uDraw1, uDrawA[1], uDrawB[1], 1.0, p) * uDrawO[1], c);
+  if (uNDraw > 2.5) c = over(drawAt(uDraw2, uDrawA[2], uDrawB[2], 1.0, p) * uDrawO[2], c);
+  if (uNDraw > 3.5) c = over(drawAt(uDraw3, uDrawA[3], uDrawB[3], 1.0, p) * uDrawO[3], c);
   return c;
 }
 // The cards alone (what the DOM draws) and the liquid (cards plus the swell).
@@ -489,7 +476,7 @@ export default function DotField() {
       const u = uniforms(gl, prog, [
         "uRes", "uDpr", "uScroll", "uMargin", "uGap", "uDotR", "uBg", "uDot", "uDotA", "uMouse", "uMouseOn",
         "uRipple", "uOrigin", "uIntro", "uCards", "uCardP", "uNCards", "uBlob", "uHoleR", "uFill", "uFillA", "uDark",
-        "uDraw0", "uDraw1", "uDraw2", "uDraw3", "uDrawA", "uDrawB", "uDrawL", "uDrawO", "uNDraw",
+        "uDraw0", "uDraw1", "uDraw2", "uDraw3", "uDrawA", "uDrawB", "uDrawO", "uNDraw",
         "uBudC", "uBudD", "uBudP", "uBudS", "uNBud",
       ]);
       const cardBuf = new Float32Array(32), cardPBuf = new Float32Array(24);
@@ -633,7 +620,7 @@ export default function DotField() {
         // close the swell, so its card doesn't stay marked as this canvas's glass
         if (holeEl) setRingHole(holeEl, "s", 0, 0, 0);
         holeEl = null;
-        document.documentElement.classList.remove("paper-gl", "paper-glass");
+        document.documentElement.classList.remove("paper-gl", "paper-glass", "paper-set");
       };
       canvas.addEventListener("webglcontextlost", onLost);
       document.documentElement.addEventListener("pointerleave", onLeave);
@@ -643,14 +630,14 @@ export default function DotField() {
       const themeObs = new MutationObserver(() => wake());
       // The drawings (lib/drawings): one texture each, re-uploaded when the theme
       // or its image changes. A drawing's own canvas is emptied only while it's painted here.
-      const drawTex = new Map<Drawing, { tex: WebGLTexture; theme: string; size: number; bytes: number; used: number }>();
+      const drawTex = new Map<Drawing, { tex: WebGLTexture; theme: string; box: Raster["box"]; bytes: number; used: number }>();
       // Textures are kept within a memory budget (about every drawing on the
       // page at its size), so scrolling back doesn't re-rasterise one and flip
       // it to its unfrosted SVG under the glass while it does.
       const TEX_BUDGET = 96 * 1024 * 1024;
       // rasters are made one at a time, in idle moments, and held only until they're uploaded
       const pending = new Set<Drawing>();
-      const ready = new Map<Drawing, { theme: string; canvas: HTMLCanvasElement }>();
+      const ready = new Map<Drawing, Raster & { theme: string }>();
       let rasterChain: Promise<void> = Promise.resolve();
       let disposed = false;
       const idle = () => new Promise<void>((res) => (window.requestIdleCallback ? window.requestIdleCallback(() => res(), { timeout: 300 }) : window.setTimeout(res, 50)));
@@ -659,17 +646,17 @@ export default function DotField() {
         rasterChain = rasterChain.then(idle).then(() => {
           const c = disposed ? null : d.raster(theme === "dark");
           pending.delete(d);
-          if (c && !disposed) { ready.set(d, { theme, canvas: c }); wake(); }
+          if (c && !disposed) { ready.set(d, { theme, ...c }); wake(); }
         });
       };
-      const drawBufA = new Float32Array(12), drawBufB = new Float32Array(12), drawBufL = new Float32Array(4), drawBufO = new Float32Array(4);
+      const drawBufA = new Float32Array(12), drawBufB = new Float32Array(12), drawBufO = new Float32Array(4);
       const hidden = new Set<Drawing>();
       let lastDrawSig = "";
-      const setHidden = (d: Drawing, on: boolean) => {
+      const setHidden = (d: Drawing, on: boolean, fade = false) => {
         if (on === hidden.has(d)) return;
         if (on) hidden.add(d); else hidden.delete(d);
         d.svg.style.visibility = on ? "hidden" : "";
-        d.handOver(on);
+        d.handOver(on, fade);
       };
       const showAll = () => { for (const d of Array.from(hidden)) setHidden(d, false); };
       const offDrawings = onDrawingsChange(() => wake());
@@ -805,7 +792,7 @@ export default function DotField() {
         let dsig = "";
         const theme = dark ? "dark" : "light";
         for (const d of allDrawings()) {
-          let on = false, seen = true;
+          let on = false, seen = true, fade = false;
           // (one that's display: none, like the titles' on a phone, has no
           // boxes, and its CTM would place it at one px a unit)
           const m = texLod && d.svg.getClientRects().length ? d.svg.getScreenCTM() : null;
@@ -820,6 +807,11 @@ export default function DotField() {
             const near = x1 > -w * 0.5 && x0 < w * 1.5 && y1 > -h && y0 < h * 2;
             const inView = x1 > -40 && x0 < w + 40 && y1 > -40 && y0 < h + 40;
             seen = inView;
+            fade = true;
+            for (let i = 0; i < n; i++) {
+              const c = i * 4;
+              if (x1 > cardBuf[c] && x0 < cardBuf[c] + cardBuf[c + 2] && y1 > cardBuf[c + 1] && y0 < cardBuf[c + 1] + cardBuf[c + 3]) fade = false;
+            }
             let t = drawTex.get(d);
             if (near && (!t || t.theme !== theme)) {
               const r = ready.get(d);
@@ -830,15 +822,16 @@ export default function DotField() {
                   gl.bindTexture(gl.TEXTURE_2D, tex);
                   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, r.canvas);
                   gl.generateMipmap(gl.TEXTURE_2D);
+                  gl.texSubImage2D(gl.TEXTURE_2D, 1, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, r.frost);
                   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
                   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
                   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
                   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-                  t = { tex, theme, size: r.canvas.width, bytes: r.canvas.width * r.canvas.height * 4 * 1.34, used: now };
+                  t = { tex, theme, box: r.box, bytes: r.canvas.width * r.canvas.height * 4 * 1.34, used: now };
                   drawTex.set(d, t);
                 }
                 ready.delete(d);
-                r.canvas.width = r.canvas.height = 0; // uploaded: let the image go
+                r.canvas.width = r.canvas.height = r.frost.width = r.frost.height = 0; // uploaded: let the images go
               } else if (!pending.has(d)) {
                 requestRaster(d, theme);
               }
@@ -850,10 +843,9 @@ export default function DotField() {
               gl.bindTexture(gl.TEXTURE_2D, t.tex);
               t.used = now;
               const inv = new DOMMatrix([m.a, m.b, m.c, m.d, m.e, m.f]).inverse();
-              drawBufA.set([inv.a / b.w, inv.c / b.w, (inv.e - b.x) / b.w], nd * 3);
-              drawBufB.set([inv.b / b.h, inv.d / b.h, (inv.f - b.y) / b.h], nd * 3);
-              // its own mip level: texels per device px at its current size
-              drawBufL[nd] = Math.log2(t.size / (b.w * Math.hypot(m.a, m.b) * (canvas.width / w)));
+              const tb = t.box;
+              drawBufA.set([inv.a / tb.w, inv.c / tb.w, (inv.e - tb.x) / tb.w], nd * 3);
+              drawBufB.set([inv.b / tb.h, inv.d / tb.h, (inv.f - tb.y) / tb.h], nd * 3);
               const o = opacityOf(d.svg);
               drawBufO[nd] = o;
               dsig += `${m.a.toFixed(3)},${m.e | 0},${m.f | 0},${o.toFixed(2)};`;
@@ -864,7 +856,7 @@ export default function DotField() {
           // its own canvas stays until this one has faded in, or the drawing
           // would dip; off screen it's left as it is, since handing it back
           // repaints it
-          if (seen) setHidden(d, on && revealAt > 0 && now - revealAt > REVEAL_MS);
+          if (seen) setHidden(d, on && revealAt > 0 && now - revealAt > REVEAL_MS, fade);
         }
         // within the budget: the least recently drawn go first
         let bytes = 0;
@@ -945,7 +937,6 @@ export default function DotField() {
         gl.uniform1i(u.uDraw3, 3);
         gl.uniform3fv(u.uDrawA, drawBufA);
         gl.uniform3fv(u.uDrawB, drawBufB);
-        gl.uniform1fv(u.uDrawL, drawBufL);
         gl.uniform1fv(u.uDrawO, drawBufO);
         gl.uniform1f(u.uNDraw, nd);
         let nb = 0;
@@ -980,6 +971,11 @@ export default function DotField() {
         if (revealAt && !toneOnly && now - revealAt > REVEAL_MS) {
           toneOnly = true;
           document.documentElement.classList.add("paper-glass");
+          // (and once that's done, it does so in a frame: paper-set)
+          window.setTimeout(() => {
+            const cl = document.documentElement.classList;
+            if (!disposed && cl.contains("paper-glass")) cl.add("paper-set");
+          }, REVEAL_MS + 50);
           // On a fresh load the configure wave has run its course under the
           // CSS paper before the canvas was in, so nobody saw it. Once the
           // canvas is all the way in, a ripple goes out from the page's title
@@ -1016,7 +1012,7 @@ export default function DotField() {
         disposed = true;
         releaseBuds();
         if (holeEl) setRingHole(holeEl, "s", 0, 0, 0);
-        document.documentElement.classList.remove("paper-gl", "paper-glass");
+        document.documentElement.classList.remove("paper-gl", "paper-glass", "paper-set");
         themeObs.disconnect();
         offDrawings();
         offBuds();
