@@ -10,6 +10,7 @@ import { photoTheme } from "./photo/utils";
 import { runThemeTransition } from "@/lib/themeTransition";
 import { photo } from "@/lib/tokens";
 import { CS_SECTIONS, rememberCsSection, sectionLabel, type CsSection } from "@/lib/site";
+import { spill } from "@/lib/spill";
 
 // ─── Navigation links ─────────────────────────────────────────────────────────
 
@@ -303,14 +304,14 @@ export default function Header() {
             scroll={false}
             aria-label="Return to split view"
             title="Return to split view"
-            className="metal-surface flex items-center justify-center w-12 h-12 rounded-full shrink-0"
+            className={`${spill("dot")} flex items-center justify-center w-12 h-12 rounded-full shrink-0`}
             style={{ pointerEvents: "auto" }}
           >
             <SplitIcon opacity={[0.9, 0.55]} />
           </Link>
 
           <div
-            className="metal-surface flex items-center justify-center w-12 h-12 rounded-full shrink-0"
+            className={`${spill("dot", 1)} flex items-center justify-center w-12 h-12 rounded-full shrink-0`}
             style={{ pointerEvents: "auto" }}
           >
             <ThemeToggleButton isDark={isDark} mounted={mounted} maskId={maskIdMobile} onToggle={toggleDarkMode} />
@@ -325,7 +326,7 @@ export default function Header() {
             scroll={false}
             aria-label="Home"
             title="Home"
-            className="metal-surface flex items-center justify-center w-12 h-12 rounded-full shrink-0 transition-all duration-200"
+            className={`${spill("dot")} flex items-center justify-center w-12 h-12 rounded-full shrink-0 transition-all duration-200`}
           >
             <SplitIcon opacity={[0.85, 0.55]} />
           </Link>
@@ -340,7 +341,7 @@ export default function Header() {
               pointerEvents: navShown ? "auto" : "none",
             }}
           >
-            {csNavLinks.map((link) => {
+            {csNavLinks.map((link, i) => {
               const active = link.sectionId ? isCSPage && activeSection === link.sectionId : pathname === link.href;
               return (
                 <Link
@@ -357,7 +358,7 @@ export default function Header() {
                       rememberCsSection(link.sectionId);
                     }
                   }}
-                  className={`metal-surface${active ? " is-current" : ""} px-7 py-3 rounded-full font-semibold text-lg transition-all duration-200`}
+                  className={`${spill("pill", i)}${active ? " is-current" : ""} px-7 py-3 rounded-full font-semibold text-lg transition-all duration-200`}
                   aria-current={active ? "page" : undefined}
                 >
                   <span className="relative inline-block" style={{ letterSpacing: "-0.01em" }}>
@@ -368,7 +369,7 @@ export default function Header() {
             })}
           </div>
 
-          <div className="metal-surface hidden md:flex items-center justify-center w-12 h-12 rounded-full shrink-0">
+          <div className={`${spill("dot", 1)} hidden md:flex items-center justify-center w-12 h-12 rounded-full shrink-0`}>
             <ThemeToggleButton isDark={isDark} mounted={mounted} maskId={maskId} onToggle={toggleDarkMode} />
           </div>
         </nav>

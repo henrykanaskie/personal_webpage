@@ -16,15 +16,16 @@ They're small: they get a calmer skin and a plainer room, one band and one light
 Writes public/titles/*.webp and lib/liquidTitles.ts. Name titles, "cards" or
 "controls", to redo just those.
 
-The controls (.metal-surface, .metal-bead, .metal-frame) are the same metal: a
-pill in three pieces (its ends, and a middle that stretches), a bead, and the
-portrait's frame. Their faces are nearly flat, so a label reads on them, and the
-reflections gather at the rim.
+The controls are the same metal. A button (.metal-surface) is a small spill: a
+pool with slack sides and now and then a loose drop, in four shapes (pill, short,
+dot, wide) and a few variants of each, so neighbours differ (lib/spill.ts). Its
+face is nearly flat, so a label reads. Then the bead (.metal-bead) and the
+portrait's frame (.metal-frame).
 """
 import bpy, cv2, json, pathlib, re, sys, tempfile, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import scipy.sparse as sp, pyamg
-from scipy.ndimage import gaussian_filter as gf
+from scipy.ndimage import gaussian_filter as gf, map_coordinates
 # Unbounded is very wide: set at this share of the title's font size, a title is
 # about as long as it was in Space Grotesk, so the layout holds.
 CAP=.75
@@ -75,6 +76,40 @@ def build(text,FONT,SIZE,E=640,seed=7,TR=.03,CUT=.40,swell=1.):
     h*=1+swell*.105*noise((H,W),.24*E,seed+5)+swell*.022*noise((H,W),.11*E,seed+6)
     h=np.where(sol,np.maximum(h,0),0)
     return h/E,sol,(W,H,pad,base)
+MX,MY=.34,.26      # room round the pill for what spills past it, in heights
+def spill(w,seed,drops,E=300,lobes=3,wob=.07):
+    """A button as spilled metal: a pool w times as wide as it's tall, with slack sides."""
+    r=np.random.default_rng(seed); H=round((1+2*MY)*E); W=round((w+2*MX)*E)
+    Y,X=np.mgrid[0:H,0:W].astype('f4'); X=(X+.5)/E-MX; Y=(Y+.5)/E-MY
+    box=lambda x0,x1,y0,y1,q:(lambda a,b:q-np.hypot(np.maximum(a,0),np.maximum(b,0))-np.minimum(np.maximum(a,b),0))(abs(X-(x0+x1)/2)-(x1-x0)/2+q,abs(Y-(y0+y1)/2)-(y1-y0)/2+q)
+    # the pool: a pill whose edge wanders
+    n=lambda L,s: map_coordinates(np.random.default_rng(s).normal(size=(24,64)),[(Y+2)/L,(X+2)/L],order=3,mode='wrap')
+    f=box(.02,w-.02,.05,.95,.44)+wob*n(.85,seed*7+1)
+    k=.24; u=lambda a,b:np.logaddexp(a/k*3,b/k*3)*k/3
+    for i in range(lobes):                                   # bulges, mostly at the ends
+        e=i%2; rad=r.uniform(.20,.33); ang=r.uniform(-1.0,1.0); cx=(w-.5) if e else .5; sx=1 if e else -1
+        reach=.50-rad*.5+r.uniform(0,.10)
+        if w>1.4 and r.random()<.30: x=r.uniform(.6,w-.6); y=.5+r.choice([-1,1])*(.5-rad*.55); 
+        else: x=cx+sx*reach*np.cos(ang); y=.5+reach*np.sin(ang)*.95
+        f=u(f,rad-np.hypot(X-x,Y-y))
+    f=u(f-.03,box(.10,w-.10,.12,.88,.38)-.03)               # behind the label it's always whole
+    f=gf(f,.03*E); m=1/(1+np.exp(-f*60)); m=gf(m,.055*E); f=gf(np.where(m>.5,1,-1)*np.abs(m-.5),.01*E)*.55
+    sol=gf(f,.012*E)>0
+    for i in range(drops):                                   # drops that came away, clear of the pool
+        away=cv2.distanceTransform((~sol).astype('u1'),cv2.DIST_L2,5)/E
+        for _ in range(4000):
+            rad=r.uniform(.10,.125); x=r.uniform(-MX+.15,w+MX-.15); y=r.uniform(-MY+.13,1+MY-.13)
+            if .03<away[int((y+MY)*E),int((x+MX)*E)]-rad<.10: sol|=np.hypot((X-x)*.92,Y-y)<rad; break
+    sol[:3]=sol[-3:]=False; sol[:,:3]=sol[:,-3:]=False
+    idx=-np.ones(sol.shape,'i4'); ys,xs=np.nonzero(sol); N=len(ys); idx[ys,xs]=np.arange(N); R=[];C=[]
+    for dy,dx in((0,1),(1,0),(0,-1),(-1,0)):
+        j=idx[ys+dy,xs+dx]; q=j>=0; R.append(np.nonzero(q)[0]); C.append(j[q])
+    R=np.concatenate(R);C=np.concatenate(C)
+    v=pyamg.ruge_stuben_solver((sp.csr_matrix((-np.ones(len(R)),(R,C)),(N,N))+4*sp.eye(N)).tocsr()).solve(np.ones(N),tol=1e-6)
+    U=np.zeros(sol.shape,'f4'); U[ys,xs]=v; U=gf(U,.007*E); lim=np.median(U[sol&~gf(sol.astype('f4'),1).__gt__(.75)]) ; U-=lim; sol=U>0
+    h=np.sqrt(2*np.maximum(U,0))/E; cap=.235                  # round at the rim, levelling off to a flat face
+    h=cap*np.tanh((h/cap)**1.15)*(1+.075*n(.42,seed*7+3)*np.clip(h/.2,0,1))
+    return np.where(sol,h,0),sol,E
 def render(h,sol,E,out,ppe=320,spp=64,dark=False,small=False,stops=None):
     sc=bpy.context.scene
     for o in list(bpy.data.objects): bpy.data.objects.remove(o)
@@ -153,23 +188,23 @@ if not only or 'cards' in only:
     meta["cards"]={"sheet":[e(wide),e(high)],"top":round(.496+CAP*SIZE/2-UP,4),"height":TALL,"margin":M,
         "words":{w:[e(x),e(y),e(cut[w][0].shape[1])] for w,(x,y) in sorted(at.items())}}
 if not only or 'controls' in only:
-    FACE=[(0,.40),(.12,.85),(.20,.55),(.255,.07),(.33,.60),(.5,.76),(.67,.86),(.745,.10),(.82,.95),(.9,1.25),(1,.8)]      # the room a pill's face sees
+    FACE=[(0,.40),(.12,.85),(.20,.55),(.255,.07),(.33,.60),(.5,.76),(.67,.86),(.745,.10),(.82,.95),(.9,1.25),(1,.8)]      # the room a button's face sees
     E=420; m=round(.06*E)
     def inside(w,h,r):                                      # distance in from a rounded box's edge, in em
         Y,X=np.mgrid[0:round(h*E)+2*m,0:round(w*E)+2*m].astype('f4'); X=abs((X-m+.5)/E-w/2)-w/2+r; Y=abs((Y-m+.5)/E-h/2)-h/2+r
         return -(np.hypot(np.maximum(X,0),np.maximum(Y,0))+np.minimum(np.maximum(X,Y),0)-r)
     def trim(a,ppe): k=round(m/E*ppe); return a[k:-k,k:-k]
     dome=lambda d,b: b*np.sqrt(np.clip(1-(1-np.clip(d/b,0,1))**2,0,1))
-    d=inside(3,1,.5); b=.25*(1+.20*noise(d.shape,.45*E,3))  # the rim's width wanders, as a drop's would
-    pill=(dome(d,b)+.045*(1-(1-np.clip(d/.5,0,1))**2)+.006*noise(d.shape,.5*E,9)*np.clip(d/.3,0,1)**2)*(d>0)
     d2=inside(1,1,.5); bead=dome(d2,.5)*(d2>0)
     d3=inside(3,3,.45); t=.0875; tube=np.clip(1-((d3-t)/t)**2,0,1)**.5*t*1.25*(1+.10*noise(d3.shape,.5*E,5)); on=(d3>0)&(d3<2*t)
-    a=shot(pill,d>0,E,ppe=176,spp=96,stops=FACE,small=True); k=round(m/E*176); a=a[k:k+176,k:k+528]
-    # CSS cuts the pill's outline: carry the metal past its own soft edge, so no gap shows there
-    a=np.dstack([cv2.inpaint(a[...,:3].copy(),(a[...,3]<252).astype('u1'),3,cv2.INPAINT_TELEA),np.full(a.shape[:2],255,'u1')])
-    x=np.arange(144)/176; fade=1-np.clip((x-.5)/.28,0,1); fade=(fade*fade*(3-2*fade))[None]
-    l=a[:,:144].copy(); l[...,3]=(l[...,3]*fade).astype('u1'); q=a[:,-144:].copy(); q[...,3]=(q[...,3]*fade[:,::-1]).astype('u1')
-    save('pill-left.webp',l,88); save('pill-right.webp',q,88); save('pill-middle.webp',a[:,132:396],88)
+    # shape: how wide for its height, then a seed and a count of loose drops for each variant
+    POOLS={'pill':(2.6,[(3,1),(6,0),(5,1),(8,1),(9,0)]),'short':(1.85,[(26,1),(27,0),(22,1),(24,0),(28,1)]),
+           'dot':(1,[(46,0),(43,1),(47,0)]),'wide':(9,[(61,2)])}
+    for kind,(w,shapes) in POOLS.items():
+        for i,(seed,drops) in enumerate(shapes):
+            h,sol,q=spill(w,seed,drops,lobes=2 if kind=='dot' else 3,wob=.045 if kind=='dot' else .07)
+            save(f'{kind}-{i+1}.webp',shot(h,sol,q,ppe=150,spp=96,stops=FACE,small=True),82)
+    print('DONE pools',flush=True)
     for t in ('light','dark'):
         save(f'bead-{t}.webp',trim(shot(bead,d2>0,E,ppe=64,spp=96,dark=t=='dark',small=True),64),90)
         save(f'frame-{t}.webp',trim(shot(tube*on,on,E,ppe=160,spp=96,dark=t=='dark'),160),86)

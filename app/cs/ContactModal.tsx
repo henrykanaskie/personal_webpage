@@ -3,6 +3,7 @@
 import Modal, { CloseButton } from "./Modal";
 import type { useContactForm } from "@/hooks/useContactForm";
 import type { ContactField } from "@/lib/contact";
+import { spill } from "@/lib/spill";
 
 const FIELDS: { field: ContactField; label: string; capitalize: boolean }[] = [
   { field: "name", label: "name", capitalize: true },
@@ -125,7 +126,7 @@ export default function ContactModal({
           <button
             type="submit"
             disabled={status === "sending"}
-            className="metal-surface mt-2 w-full py-3 rounded-full cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className={`${spill("wide")} mt-2 w-full py-3 rounded-full cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
           >
             <span style={{ fontSize: "0.95rem", fontWeight: 700 }}>{status === "sending" ? "Sending..." : "Send"}</span>
           </button>

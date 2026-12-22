@@ -7,6 +7,7 @@ import AnimatedSvg from "@/components/AnimatedSvg";
 import GlassTitle from "@/components/GlassTitle";
 import { GlassLayers } from "@/lib/glass";
 import { LINKS } from "@/lib/site";
+import { spill } from "@/lib/spill";
 
 // ─── AboutSheet ─────────────────────────────────────────────────────────────
 // The About section as the first sheet of the drawing set: the name as a title
@@ -116,9 +117,9 @@ export default function AboutSheet({
                 {about}
               </motion.p>
 
-              <motion.div {...rise(4)} className="flex flex-wrap gap-2.5 pt-1">
-                {buttons.map((b) => {
-                  const cls = "metal-surface rounded-full px-5 py-2 font-semibold text-[0.9rem] transition-transform duration-200 hover:-translate-y-px active:translate-y-px cursor-pointer";
+              <motion.div {...rise(4)} className="flex flex-wrap gap-x-6 gap-y-5 pt-2 pl-1">
+                {buttons.map((b, i) => {
+                  const cls = `${spill("pill", i + 2)} rounded-full px-5 py-2 font-semibold text-[0.9rem] transition-transform duration-200 hover:-translate-y-px active:translate-y-px cursor-pointer`;
                   return b.href ? (
                     <a key={b.label} href={b.href} target="_blank" rel="noopener noreferrer" className={cls}>
                       <span>{b.label}</span>
