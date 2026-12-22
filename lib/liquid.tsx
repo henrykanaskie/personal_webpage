@@ -269,7 +269,7 @@ uniform vec3 uBg, uDot, uFill;
 uniform float uFillA;
 ${GLSL_GLASS}
 // the line drawings are DotField's (it's under this canvas); none drawn here
-vec4 drawings(vec2 p, float blur) { return vec4(0.0); }
+vec4 drawings(vec2 p) { return vec4(0.0); }
 float card(vec2 p) { return sdBox(p, uCard.xy + uCard.zw * 0.5, uCard.zw * 0.5, uCardR); }
 float cardStub(vec2 p) {
   float c = card(p);

@@ -496,6 +496,12 @@ html.paper-glass .glass-blur > .glass-back {
     -webkit-backdrop-filter 600ms ease,
     backdrop-filter 600ms ease;
 }
+/* Once DotField has settled in (paper-set), a drawing it takes over is already
+   frosted there, and the same: the browser's blur stops in that frame. Easing
+   out over 600ms, it blurred the frosted drawing twice, a jump in softness. */
+html.paper-set .glass-live:not(.glass-blur) > .glass-back {
+  transition: none;
+}
 /* only while DotField is drawing: if its context is lost mid-swell (iOS drops
    them), the card falls back to the browser's glass rather than none */
 html.paper-gl .glass-gl:not(.glass-blur) > .glass-back {
