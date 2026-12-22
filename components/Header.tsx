@@ -10,6 +10,7 @@ import { photoTheme } from "./photo/utils";
 import { runThemeTransition } from "@/lib/themeTransition";
 import { photo } from "@/lib/tokens";
 import { CS_SECTIONS, rememberCsSection, sectionLabel, type CsSection } from "@/lib/site";
+import { spill } from "@/lib/spill";
 
 // ─── Navigation links ─────────────────────────────────────────────────────────
 
@@ -41,7 +42,7 @@ function SplitIcon({
 // ─── Theme toggle ─────────────────────────────────────────────────────────────
 
 // On the CS side the toggle sits on chrome, so it takes the chrome's ink (--metal-ink).
-const CS_TOGGLE_INK = "#1b1a17";
+const CS_TOGGLE_INK = "var(--metal-ink)";
 const PHOTO_TOGGLE_HOVER = { light: "rgba(30,27,25,0.06)", dark: "rgba(255,255,255,0.08)" };
 
 function ThemeToggleButton({
@@ -92,30 +93,18 @@ function ThemeToggleButton({
               transition={{ duration: 0.5, ease: "easeInOut" }}
             />
           </mask>
-          {isDark && (
+          {isDark && photoMode && (
             <linearGradient id={`${maskId}-grad`} x1="0" y1="0" x2="1" y2="1">
-              {photoMode ? (
-                <>
-                  <stop offset="0%" stopColor="rgb(218, 198, 228)" />
-                  <stop offset="50%" stopColor="rgb(210, 188, 222)" />
-                  <stop offset="100%" stopColor="rgb(218, 198, 228)" />
-                </>
-              ) : (
-                <>
-                  <stop offset="0%" stopColor="rgba(220,225,255,0.95)" />
-                  <stop offset="25%" stopColor="rgba(245,220,250,0.9)" />
-                  <stop offset="50%" stopColor="rgba(220,240,255,0.95)" />
-                  <stop offset="75%" stopColor="rgba(250,225,245,0.9)" />
-                  <stop offset="100%" stopColor="rgba(225,230,255,0.95)" />
-                </>
-              )}
+              <stop offset="0%" stopColor="rgb(218, 198, 228)" />
+              <stop offset="50%" stopColor="rgb(210, 188, 222)" />
+              <stop offset="100%" stopColor="rgb(218, 198, 228)" />
             </linearGradient>
           )}
         </defs>
         <motion.circle
           cx="12"
           cy="12"
-          fill={isDark ? `url(#${maskId}-grad)` : ink}
+          fill={isDark && photoMode ? `url(#${maskId}-grad)` : ink}
           mask={`url(#${maskId})`}
           initial={false}
           animate={{ r: isDark ? 5 : 9 }}
@@ -315,14 +304,14 @@ export default function Header() {
             scroll={false}
             aria-label="Return to split view"
             title="Return to split view"
-            className="metal-surface flex items-center justify-center w-12 h-12 rounded-full shrink-0"
+            className={`${spill("dot")} flex items-center justify-center w-12 h-12 rounded-full shrink-0`}
             style={{ pointerEvents: "auto" }}
           >
             <SplitIcon opacity={[0.9, 0.55]} />
           </Link>
 
           <div
-            className="metal-surface flex items-center justify-center w-12 h-12 rounded-full shrink-0"
+            className={`${spill("dot", 1)} flex items-center justify-center w-12 h-12 rounded-full shrink-0`}
             style={{ pointerEvents: "auto" }}
           >
             <ThemeToggleButton isDark={isDark} mounted={mounted} maskId={maskIdMobile} onToggle={toggleDarkMode} />
@@ -337,7 +326,7 @@ export default function Header() {
             scroll={false}
             aria-label="Home"
             title="Home"
-            className="metal-surface flex items-center justify-center w-12 h-12 rounded-full shrink-0 transition-all duration-200"
+            className={`${spill("dot")} flex items-center justify-center w-12 h-12 rounded-full shrink-0 transition-all duration-200`}
           >
             <SplitIcon opacity={[0.85, 0.55]} />
           </Link>
@@ -352,7 +341,7 @@ export default function Header() {
               pointerEvents: navShown ? "auto" : "none",
             }}
           >
-            {csNavLinks.map((link) => {
+            {csNavLinks.map((link, i) => {
               const active = link.sectionId ? isCSPage && activeSection === link.sectionId : pathname === link.href;
               return (
                 <Link
@@ -369,7 +358,7 @@ export default function Header() {
                       rememberCsSection(link.sectionId);
                     }
                   }}
-                  className={`metal-surface${active ? " is-current" : ""} px-7 py-3 rounded-full font-semibold text-lg transition-all duration-200`}
+                  className={`${spill("pill", i)}${active ? " is-current" : ""} px-7 py-3 rounded-full font-semibold text-lg transition-all duration-200`}
                   aria-current={active ? "page" : undefined}
                 >
                   <span className="relative inline-block" style={{ letterSpacing: "-0.01em" }}>
@@ -380,7 +369,7 @@ export default function Header() {
             })}
           </div>
 
-          <div className="metal-surface hidden md:flex items-center justify-center w-12 h-12 rounded-full shrink-0">
+          <div className={`${spill("dot", 1)} hidden md:flex items-center justify-center w-12 h-12 rounded-full shrink-0`}>
             <ThemeToggleButton isDark={isDark} mounted={mounted} maskId={maskId} onToggle={toggleDarkMode} />
           </div>
         </nav>

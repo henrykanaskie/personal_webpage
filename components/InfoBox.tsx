@@ -11,6 +11,7 @@ import CardHeader from "./CardHeader";
 import { InfoBubble, VaporCloud, BubbleLayer, useInfoBubble, type BubbleInfo } from "./InfoBubble";
 import { GlassCard } from "@/lib/glass";
 import { rise, settle, leave } from "@/lib/motion";
+import { spill, spillSeed } from "@/lib/spill";
 
 export interface InfoBoxProps {
   side: "left" | "right";
@@ -118,7 +119,7 @@ export default function InfoBox({
             <div className="mt-6 flex justify-center">
               <button
                 onClick={bubble.isBubbleOpen ? bubble.requestPop : bubble.openBubble}
-                className="metal-surface group relative px-4 py-2 rounded-full text-sm font-semibold hover:-translate-y-px"
+                className={`${spill("pill", spillSeed(title))} group px-4 py-2 rounded-full text-sm font-semibold hover:-translate-y-px`}
               >
                 <span className="relative z-10">{bubble.isBubbleOpen ? "Close" : "More Info"}</span>
               </button>

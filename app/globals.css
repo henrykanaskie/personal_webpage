@@ -47,13 +47,7 @@
   --wire-hi: #8d8a84;
   --wire-mid: #45433f;
   --wire-lo: #1f1e1c;
-  /* Satin chrome, as a surface (pills, knobs). */
-  --metal-surface:
-    radial-gradient(120% 70% at 30% 0%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0) 55%),
-    linear-gradient(180deg, #ffffff 0%, #e6e4e0 20%, #cbc8c2 44%, #9a968f 58%, #75716b 62%, #a9a59f 75%, #dfdcd6 91%, #f8f6f2 100%);
-  --metal-rim:
-    inset 0 0 0 1px rgba(46, 38, 28, 0.22), inset 0 1.5px 0 #fff, inset 0 -2px 2px rgba(255, 255, 255, 0.6),
-    inset 0 -10px 16px -10px rgba(60, 48, 36, 0.35);
+  /* The ink pressed into the buttons' liquid chrome (.metal-surface). */
   --metal-ink: #1b1a17;
 
   /* Glass reads as glass through its fill, rim and light, not blur: panels carry
@@ -93,8 +87,6 @@
   --ink-3: rgba(238, 240, 244, 0.4);
   --hair: rgba(238, 240, 244, 0.1);
 
-  /* The chrome is a material, not a theme colour: it stays the same satin
-     chrome on the dark sheet, with the same dark ink pressed into it. */
   --title-ink: #efede9;
   --body-ink: rgba(248, 250, 255, 0.94);
   --body-fill: linear-gradient(135deg, rgba(248, 250, 255, 0.96) 0%, rgba(255, 248, 255, 0.93) 50%, rgba(248, 250, 255, 0.95) 100%);
@@ -147,46 +139,163 @@ body {
   filter: var(--chrome-edge);
 }
 
+/* A title in liquid chrome (GlassTitle, scripts/liquid-titles): the text is
+   there, invisible, and its picture lies over it, on the same baseline. The
+   picture's own margin is 0.42em a side. Only the theme on show is loaded. */
+.liquid-title {
+  position: relative;
+  display: inline-block;
+  width: calc(var(--w) - 0.84em);
+  height: 1em;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.liquid-title::before {
+  content: "";
+  position: absolute;
+  left: -0.42em;
+  top: -0.408em;
+  width: var(--w);
+  height: 1.816em;
+  background: var(--light) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0.012em 0.018em rgba(40, 34, 28, 0.16));
+  pointer-events: none;
+}
+.dark .liquid-title::before {
+  background-image: var(--dark);
+  filter: none;
+}
+
+/* One word of a card title (LiquidText): the same, cut from the sheet of words.
+   The sheet's size, a word's height and its margin come from the renderer
+   (scripts/liquid-titles/sizes.json); change them here if they change there. */
+.liquid-word {
+  position: relative;
+  display: inline-block;
+  width: calc(var(--w) - 0.24em);
+  line-height: 1;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.liquid-word::before {
+  content: "";
+  position: absolute;
+  left: -0.12em;
+  top: 0.0185em;
+  width: var(--w);
+  height: 1.16em;
+  background: url(/titles/cards-light.webp) var(--x) var(--y) / 16.0em 20.7188em no-repeat;
+  pointer-events: none;
+}
+.dark .liquid-word::before {
+  background-image: url(/titles/cards-dark.webp);
+}
+
 .metal-text.metal-small {
   background-image: var(--chrome-type-small) !important;
 }
 
+/* A button is a small spill of the titles' metal (lib/spill.ts): a rendered
+   pool, its slack sides and loose drops running past the button's own box.
+   --spill-x and --spill-y are the picture's room round the pool, as a share of
+   the button's width and height (MX and MY in scripts/liquid-titles). */
 .metal-surface {
+  --spill-y: 26%;
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  background: var(--metal-surface);
-  box-shadow: var(--metal-rim), 0 1px 2px rgba(40, 30, 20, 0.14), 0 14px 30px -12px rgba(40, 30, 20, 0.34);
   color: var(--metal-ink);
   -webkit-text-fill-color: var(--metal-ink);
   text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
 }
-.dark .metal-surface {
-  box-shadow: var(--metal-rim), 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 30px -12px rgba(0, 0, 0, 0.75);
-}
-/* A glint crosses the chrome on hover, like light moving over a knob. */
+.metal-surface::before,
 .metal-surface::after {
   content: "";
   position: absolute;
-  inset: -20% auto -20% 0;
-  width: 45%;
+  inset: calc(-1 * var(--spill-y)) calc(-1 * var(--spill-x));
   z-index: -1;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.75) 50%, rgba(255, 255, 255, 0));
-  transform: translateX(-160%) skewX(-18deg);
-  opacity: 0;
   pointer-events: none;
+}
+.metal-surface::before {
+  background: var(--spill) center / 100% 100% no-repeat;
+  filter: drop-shadow(0 0 0.6px rgba(46, 38, 28, 0.6)) drop-shadow(0 5px 7px rgba(40, 30, 20, 0.24));
+}
+.dark .metal-surface::before {
+  filter: drop-shadow(0 6px 9px rgba(0, 0, 0, 0.6));
+}
+.spill-pill {
+  --spill-x: 13.08%;
+}
+.spill-short {
+  --spill-x: 18.38%;
+}
+.spill-dot {
+  --spill-x: 34%;
+}
+.spill-wide {
+  --spill-x: 3.78%;
+}
+.spill-pill-1 {
+  --spill: url(/titles/pill-1.webp);
+}
+.spill-pill-2 {
+  --spill: url(/titles/pill-2.webp);
+}
+.spill-pill-3 {
+  --spill: url(/titles/pill-3.webp);
+}
+.spill-pill-4 {
+  --spill: url(/titles/pill-4.webp);
+}
+.spill-pill-5 {
+  --spill: url(/titles/pill-5.webp);
+}
+.spill-short-1 {
+  --spill: url(/titles/short-1.webp);
+}
+.spill-short-2 {
+  --spill: url(/titles/short-2.webp);
+}
+.spill-short-3 {
+  --spill: url(/titles/short-3.webp);
+}
+.spill-short-4 {
+  --spill: url(/titles/short-4.webp);
+}
+.spill-short-5 {
+  --spill: url(/titles/short-5.webp);
+}
+.spill-dot-1 {
+  --spill: url(/titles/dot-1.webp);
+}
+.spill-dot-2 {
+  --spill: url(/titles/dot-2.webp);
+}
+.spill-dot-3 {
+  --spill: url(/titles/dot-3.webp);
+}
+.spill-wide-1 {
+  --spill: url(/titles/wide-1.webp);
+}
+/* A glint crosses the metal on hover, kept inside the pool by its own outline. */
+.metal-surface::after {
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 35%, rgba(255, 255, 255, 0.8) 50%, rgba(255, 255, 255, 0) 65%) 130% 0 / 250% 100% no-repeat;
+  -webkit-mask: var(--spill) center / 100% 100% no-repeat;
+  mask: var(--spill) center / 100% 100% no-repeat;
+  opacity: 0;
 }
 .metal-surface:focus-visible::after {
   opacity: 1;
-  transform: translateX(330%) skewX(-18deg);
-  transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  background-position: -30% 0;
+  transition: background-position 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
 }
 /* Only where there's a real hover: on touch a tap would leave the glint stuck. */
 @media (hover: hover) {
   .metal-surface:hover::after {
     opacity: 1;
-    transform: translateX(330%) skewX(-18deg);
-    transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    background-position: -30% 0;
+    transition: background-position 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
   }
 }
 
@@ -231,42 +340,50 @@ body {
   transform: translateY(1px);
 }
 
-/* Every control is chrome, so "you are here" can't be the material. The current
-   item is the same chrome pressed into its socket: the light flips to the lower
-   half, the rim shadow moves inside, and a small ink dot sits under the label. */
+/* Every control is chrome, so "you are here" can't be the material: the current
+   item is the same metal sunk into the sheet, in shade from its upper edge and
+   casting nothing, with a small ink dot under the label. */
 .metal-surface.is-current {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.metal-surface.is-current::before,
+.dark .metal-surface.is-current::before {
+  filter: brightness(0.86) drop-shadow(0 0 0.6px rgba(30, 24, 18, 0.8)) drop-shadow(0 1px 0 rgba(255, 255, 255, 0.4));
+}
+.dark .metal-surface.is-current::before {
+  filter: brightness(0.8);
+}
+.metal-surface.is-current::after,
+.metal-surface.is-current:hover::after {
+  opacity: 1;
   background:
-    radial-gradient(120% 70% at 50% 100%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%),
-    linear-gradient(180deg, #8e8a83 0%, #b3afa8 22%, #d4d1cb 48%, #e9e7e2 70%, #f7f5f1 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(46, 38, 28, 0.3), inset 0 2px 5px rgba(40, 32, 24, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.8),
-    0 1px 0 rgba(255, 255, 255, 0.5);
-}
-.dark .metal-surface.is-current {
-  box-shadow:
-    inset 0 0 0 1px rgba(46, 38, 28, 0.3), inset 0 2px 5px rgba(40, 32, 24, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.8),
-    0 1px 0 rgba(255, 255, 255, 0.08);
-}
-.metal-surface.is-current::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: 5px;
-  width: 4px;
-  height: 4px;
-  margin-left: -2px;
-  border-radius: 50%;
-  background: var(--metal-ink);
-  z-index: 1;
+    radial-gradient(circle at 50% 71.5%, var(--metal-ink) 1.8px, rgba(27, 26, 23, 0) 2.4px),
+    linear-gradient(180deg, rgba(24, 20, 15, 0.6) 14%, rgba(24, 20, 15, 0.14) 44%, rgba(24, 20, 15, 0) 70%);
+  transition: none;
 }
 
-/* A chrome bead: the section index on the CS page. */
+/* A bead of the same metal: the section index on the CS page. */
 .metal-bead {
   border-radius: 50%;
-  background:
-    radial-gradient(60% 60% at 35% 28%, #fff, rgba(255, 255, 255, 0) 70%),
-    linear-gradient(180deg, #f4f2ee 0%, #bdb9b2 45%, #6f6b65 58%, #b9b5ae 78%, #efece7 100%);
-  box-shadow: inset 0 0 0 0.5px rgba(46, 38, 28, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+  background: url(/titles/bead-light.webp) center / 100% 100% no-repeat;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.dark .metal-bead {
+  background-image: url(/titles/bead-dark.webp);
+}
+
+/* A tube of the same metal round a picture (the portrait): the corners keep
+   their shape and the sides stretch. */
+.metal-frame {
+  border-radius: 20px;
+  padding: 7.5px;
+  border: 0 solid transparent;
+  border-image: url(/titles/frame-light.webp) 100 / 28.5px stretch;
+  box-shadow: 0 1px 2px rgba(40, 30, 20, 0.14), 0 14px 30px -12px rgba(40, 30, 20, 0.34);
+}
+.dark .metal-frame {
+  border-image-source: url(/titles/frame-dark.webp);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 14px 30px -12px rgba(0, 0, 0, 0.75);
 }
 
 /* The panels' rim can be opened where a liquid swell leaves the card, so the

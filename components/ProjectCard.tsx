@@ -4,6 +4,7 @@ import { useRef, useCallback, useState, useEffect, memo } from "react";
 import { motion, useInView, AnimatePresence } from "framer-motion";
 import { useInViewFromBelow } from "@/hooks/useInViewFromBelow";
 import { useDrawOnView } from "@/hooks/useDrawOnView";
+import LiquidText from "./LiquidText";
 import AnimatedSvg from "./AnimatedSvg";
 import type { DrawingName } from "@/lib/drawingPaths";
 import {
@@ -20,6 +21,7 @@ import {
 import { useGlassLens, LiquidBud, useBud } from "@/lib/liquid";
 import { GlassCard } from "@/lib/glass";
 import { rise, settle, leave } from "@/lib/motion";
+import { spill, spillSeed } from "@/lib/spill";
 
 // ─── Types ───
 
@@ -273,7 +275,7 @@ function LinkOrPlaceholder({ url, label }: { url?: string; label: string }) {
         rel="noopener noreferrer"
         onClick={(e) => e.stopPropagation()}
         style={{ pointerEvents: "auto" }}
-        className="metal-surface rounded-full px-3 py-1 transition-transform duration-200 hover:-translate-y-px"
+        className={`${spill("short", spillSeed(label))} rounded-full px-3 py-1 transition-transform duration-200 hover:-translate-y-px`}
       >
         <span
           style={{
@@ -349,7 +351,7 @@ const BUBBLE_TOP_GAP = 16;
 const BUBBLE_BOTTOM_GAP = 20;
 
 const toggleClass =
-  "metal-surface group relative px-4 py-1.5 rounded-full text-xs font-semibold transition-transform duration-200 hover:-translate-y-px";
+  "group px-4 py-1.5 rounded-full text-xs font-semibold transition-transform duration-200 hover:-translate-y-px";
 
 export default function ProjectCard({
   title,
@@ -368,6 +370,8 @@ export default function ProjectCard({
   const isMobile = useBubbleMobile(boxRef, numCardsInRow);
   const isInView = useInViewFromBelow(boxRef, isMobile ? 0.2 : 0.15);
   const { drawn, onViewportEnter, onViewportLeave } = useDrawOnView();
+
+  const seed = spillSeed(title);
 
   const about = useInfoBubble(false);
   const linksBubble = useInfoBubble(false);
@@ -458,10 +462,11 @@ export default function ProjectCard({
               fontSize: "clamp(1.25rem, 2vw, 1.625rem)",
               fontWeight: 700,
               textAlign: "center",
+              textWrap: "balance",
             }}
           >
             <span className="relative inline-block">
-              <span className="metal-text metal-small">{title}</span>
+              <LiquidText text={title} />
             </span>
           </h2>
 
@@ -495,11 +500,11 @@ export default function ProjectCard({
           <Thumbnail src={thumbnail} title={title} />
 
           {/* Bubble toggles */}
-          <div className="mt-5 flex justify-center gap-3">
-            <button onClick={about.isBubbleOpen ? about.requestPop : about.openBubble} className={toggleClass}>
+          <div className="mt-6 mb-1 flex justify-center gap-9">
+            <button onClick={about.isBubbleOpen ? about.requestPop : about.openBubble} className={`${spill("short", seed)} ${toggleClass}`}>
               <span className="relative z-10">{about.isBubbleOpen ? "Close" : "About"}</span>
             </button>
-            <button onClick={linksBubble.isBubbleOpen ? linksBubble.requestPop : linksBubble.openBubble} className={toggleClass}>
+            <button onClick={linksBubble.isBubbleOpen ? linksBubble.requestPop : linksBubble.openBubble} className={`${spill("short", seed + 1)} ${toggleClass}`}>
               <span className="relative z-10">{linksBubble.isBubbleOpen ? "Close" : "Links"}</span>
             </button>
           </div>

@@ -11,6 +11,7 @@ import { CS_SECTIONS, rememberCsSection, sectionLabel } from "@/lib/site";
 import MiniFlight, { type MiniPrint } from "@/components/photo/MiniFlight";
 import { photoTheme } from "@/components/photo/utils";
 import { GRAIN } from "@/components/PhotographyBackground";
+import { spill } from "@/lib/spill";
 
 // ─── Divider: slow breathing pulse on hover ─────────────────────────────────
 
@@ -263,7 +264,7 @@ function CSSide({
             transform: "translate(-50%,-50%)",
             display: "flex",
             alignItems: "center",
-            gap: 2,
+            gap: 9,
             whiteSpace: "nowrap",
           }}
         >
@@ -277,7 +278,7 @@ function CSSide({
                   e.stopPropagation();
                   onGo(id);
                 }}
-                className="metal-surface px-4 py-1.5 rounded-full font-semibold tracking-wide transition-transform duration-200 hover:-translate-y-px"
+                className={`${spill("pill", i)} px-5 py-1.5 rounded-full font-semibold tracking-wide transition-transform duration-200 hover:-translate-y-px`}
                 style={{ fontSize: "15px" }}
               >
                 <span>{sectionLabel(id)}</span>

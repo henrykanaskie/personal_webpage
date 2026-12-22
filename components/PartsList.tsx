@@ -1,5 +1,6 @@
 "use client";
 
+import LiquidText from "./LiquidText";
 import { motion } from "framer-motion";
 import { GlassLayers } from "@/lib/glass";
 import { parts, STATUS, type Part, type PartStatus } from "@/lib/parts";
@@ -98,8 +99,8 @@ export default function PartsList() {
         {/* Title */}
         <div className="relative z-[1] flex flex-wrap items-end justify-between gap-3 px-5 md:px-8 pt-6 md:pt-7 pb-5" style={{ borderBottom: "1px solid var(--hair)" }}>
           <div>
-            <div className="font-[family-name:var(--font-elevated)] metal-text" style={{ fontSize: "clamp(1.5rem, 2.4vw, 2rem)", fontWeight: 700, letterSpacing: "-0.02em" }}>
-              Everything I&apos;ve built
+            <div className="font-[family-name:var(--font-elevated)]" style={{ fontSize: "clamp(1.5rem, 2.4vw, 2rem)", fontWeight: 700, letterSpacing: "-0.02em" }}>
+              <LiquidText text="Everything I've built" />
             </div>
           </div>
           <div className="mono flex gap-5" style={{ fontSize: 11, letterSpacing: "0.08em", color: "var(--ink-2)" }}>

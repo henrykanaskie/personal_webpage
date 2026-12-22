@@ -1,6 +1,7 @@
 "use client";
 
 import { GlassLayers } from "@/lib/glass";
+import { spill } from "@/lib/spill";
 
 /** A glass sheet over a blurred, dimmed page. Clicking outside the sheet closes it. */
 export default function Modal({
@@ -41,7 +42,7 @@ export function CloseButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="metal-surface w-10 h-10 flex items-center justify-center rounded-full cursor-pointer"
+      className={`${spill("dot", 2)} w-10 h-10 flex items-center justify-center rounded-full cursor-pointer`}
       aria-label="Close"
     >
       ✕

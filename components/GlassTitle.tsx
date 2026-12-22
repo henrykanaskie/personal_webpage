@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "framer-motion";
 import AnimatedSvg from "./AnimatedSvg";
 import type { DrawingName } from "@/lib/drawingPaths";
+import { LIQUID_TITLES } from "@/lib/liquidTitles";
 
 type Offset = { x?: number; y?: number };
 
 /**
- * A section title in chrome lettering (.metal-text), optionally flanked by a
+ * A section title in liquid chrome (.liquid-title, a picture of the lettering
+ * over the real text; .metal-text for a title with no picture), optionally flanked by a
  * steel-wire line drawing on each side that draws itself once the title is in
  * view. The right-hand drawing is mirrored.
  */
@@ -44,6 +46,7 @@ export default function GlassTitle({
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, amount: 0.3 });
 
+  const liquid = LIQUID_TITLES[text];
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
     if (!isInView) return;
@@ -84,7 +87,20 @@ export default function GlassTitle({
           display: "inline-block",
         }}
       >
-        <span className="relative metal-text">{text}</span>
+        {liquid ? (
+          <span
+            className="liquid-title"
+            style={{
+              ["--w" as string]: `${liquid.width}em`,
+              ["--light" as string]: `url(/titles/${liquid.slug}-light.webp)`,
+              ["--dark" as string]: `url(/titles/${liquid.slug}-dark.webp)`,
+            }}
+          >
+            {text}
+          </span>
+        ) : (
+          <span className="relative metal-text">{text}</span>
+        )}
       </span>
 
       {/* Right drawing: overlaps into the text with a negative margin, mirrored */}
