@@ -175,6 +175,32 @@ body {
   filter: none;
 }
 
+/* One word of a card title (LiquidText): the same, cut from the sheet of words.
+   The sheet's size, a word's height and its margin come from the renderer
+   (scripts/liquid-titles/sizes.json); change them here if they change there. */
+.liquid-word {
+  position: relative;
+  display: inline-block;
+  width: calc(var(--w) - 0.24em);
+  line-height: 1;
+  white-space: nowrap;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.liquid-word::before {
+  content: "";
+  position: absolute;
+  left: -0.12em;
+  top: 0.0185em;
+  width: var(--w);
+  height: 1.16em;
+  background: url(/titles/cards-light.webp) var(--x) var(--y) / 16.0em 20.7188em no-repeat;
+  pointer-events: none;
+}
+.dark .liquid-word::before {
+  background-image: url(/titles/cards-dark.webp);
+}
+
 .metal-text.metal-small {
   background-image: var(--chrome-type-small) !important;
 }

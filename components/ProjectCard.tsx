@@ -4,6 +4,7 @@ import { useRef, useCallback, useState, useEffect, memo } from "react";
 import { motion, useInView, AnimatePresence } from "framer-motion";
 import { useInViewFromBelow } from "@/hooks/useInViewFromBelow";
 import { useDrawOnView } from "@/hooks/useDrawOnView";
+import LiquidText from "./LiquidText";
 import AnimatedSvg from "./AnimatedSvg";
 import type { DrawingName } from "@/lib/drawingPaths";
 import {
@@ -458,10 +459,11 @@ export default function ProjectCard({
               fontSize: "clamp(1.25rem, 2vw, 1.625rem)",
               fontWeight: 700,
               textAlign: "center",
+              textWrap: "balance",
             }}
           >
             <span className="relative inline-block">
-              <span className="metal-text metal-small">{title}</span>
+              <LiquidText text={title} />
             </span>
           </h2>
 

@@ -1,3 +1,5 @@
+import LiquidText from "./LiquidText";
+
 // The heading block shared by the experience and education cards: a chrome
 // title, then a line in body ink, then a small uppercase line under it.
 
@@ -27,10 +29,11 @@ export default function CardHeader({
           fontSize: "clamp(1.375rem, 2.2vw, 1.875rem)",
           fontWeight: 700,
           textAlign: "center",
+          textWrap: "balance",
         }}
       >
         <span className="relative inline-block">
-          <span className="metal-text metal-small">{title}</span>
+          <LiquidText text={title} />
         </span>
       </h2>
       <h3
