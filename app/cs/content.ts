@@ -5,7 +5,7 @@ import type { Project, SvgConfig } from "@/components/ProjectCard";
 // Everything /cs says, separate from how it's laid out.
 
 export const ABOUT =
-  "Hey there! My name's Henry. I'm a Computer Science master's student at Oregon State University, where I also finished my honors undergrad, and I'm joining Daimler Truck North America as an intern. I'm passionate about machine learning, space, and medicine, and I love working on software and impactful technology that helps people. I'm driven by problems where computation meets real-world change and improvement. Outside of engineering, I'm usually behind a camera, on the slopes, lifting, or finding new music. I value growth and learning above everything, and I'm always excited to connect with others who share that mindset!";
+  "Hey there! My name's Henry. I'm a Mechanical Engineering master's student at Oregon State University, where I also finished my honors undergrad in Computer Science, and I do machine learning research at the Plasma, Energy & Space Propulsion Laboratory. I'm passionate about machine learning, space, and medicine, and I love working on software and impactful technology that helps people. I'm driven by problems where computation meets real-world change and improvement. Outside of engineering, I'm usually behind a camera, on the slopes, lifting, or finding new music. I value growth and learning above everything, and I'm always excited to connect with others who share that mindset!";
 
 // ── Experience ────────────────────────────────────────────────────────────────
 // Cards alternate sides down the page; each one's "More Info" bubble buds off
