@@ -44,7 +44,8 @@ export interface Section {
 }
 
 // Section metadata only: photos are populated server-side from the filesystem.
-// To add a new section: add an entry here and create the matching folder under public/photography/<dir>/.
+// To add a new section: add an entry here and create the matching folder under public/photography/<dir>/,
+// then add its link to components/PhotographyFilmStripNav.tsx once the folder has photos.
 export const SECTION_META: Omit<Section, "photos">[] = [
   {
     id: "portraits",

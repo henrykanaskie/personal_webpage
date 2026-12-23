@@ -13,7 +13,7 @@ const photoNavLinks: { name: string; href: string }[] = [
   { name: "Astro", href: "/photography/astrophotography" },
   { name: "Street", href: "/photography/street" },
   { name: "Automotive", href: "/photography/automotive" },
-  { name: "Natl Parks", href: "/photography/natl-parks" },
+  // Natl Parks goes here once public/photography/natl-parks has photos
 ];
 
 export function PhotographyFilmStripNav({
