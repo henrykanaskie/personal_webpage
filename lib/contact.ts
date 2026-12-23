@@ -13,6 +13,17 @@ export const EMPTY_CONTACT: ContactValues = { name: "", email: "", subject: "", 
 // run of dots would hold the server for seconds. 254 is the longest real address.
 export const isEmail = (v: string) => v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
+/** The most a field may hold; the API turns back anything longer. */
+const MAX_LENGTH: Record<ContactField, number> = { name: 200, email: 254, subject: 200, message: 10_000 };
+
+export function tooLong(values: ContactValues): ContactErrors {
+  const errs: ContactErrors = {};
+  for (const field of CONTACT_FIELDS) {
+    if (values[field].length > MAX_LENGTH[field]) errs[field] = `Keep the ${field} under ${MAX_LENGTH[field].toLocaleString("en-US")} characters`;
+  }
+  return errs;
+}
+
 export function validateContact(values: ContactValues): ContactErrors {
   const errs: ContactErrors = {};
   if (!values.name.trim()) errs.name = "Name is required";
@@ -20,5 +31,5 @@ export function validateContact(values: ContactValues): ContactErrors {
   else if (!isEmail(values.email)) errs.email = "Enter a valid email";
   if (!values.subject.trim()) errs.subject = "Subject is required";
   if (!values.message.trim()) errs.message = "Message is required";
-  return errs;
+  return { ...errs, ...tooLong(values) };
 }

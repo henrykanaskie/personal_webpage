@@ -1,12 +1,12 @@
 import { Resend } from "resend";
 import { NextResponse } from "next/server";
-import { isEmail } from "@/lib/contact";
+import { isEmail, tooLong } from "@/lib/contact";
 import { contactEmailHtml, oneLine } from "@/lib/contactEmail";
 
 // Created on first use, not at import: the build imports this module to
 // collect route data, and Resend throws without an API key.
 let resend: Resend | null = null;
-const CONTACT_SECRET = process.env.CONTACT_SECRET ?? "hk-site-origin";
+const CONTACT_SECRET = process.env.CONTACT_SECRET;
 
 // In-memory rate limiter: 3 submissions per IP per 15 minutes
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
@@ -43,8 +43,9 @@ export async function POST(request: Request) {
     // Rate limiting
     const ip = getClientIp(request);
     const now = Date.now();
+    for (const [key, { resetAt }] of ipSubmissions) if (now >= resetAt) ipSubmissions.delete(key);
     const record = ipSubmissions.get(ip);
-    if (record && now < record.resetAt) {
+    if (record) {
       if (record.count >= RATE_LIMIT_MAX) {
         return NextResponse.json(
           { error: "Too many submissions. Please try again later." },
@@ -66,6 +67,11 @@ export async function POST(request: Request) {
       );
     }
 
+    const [long] = Object.values(tooLong({ name, email, subject, message }));
+    if (long) {
+      return NextResponse.json({ error: `${long}.` }, { status: 400 });
+    }
+
     if (!isEmail(email)) {
       return NextResponse.json(
         { error: "Invalid email address." },
@@ -73,13 +79,15 @@ export async function POST(request: Request) {
       );
     }
 
+    // The message still goes out without it, just with nothing to verify it by
+    if (!CONTACT_SECRET) console.error("contact: CONTACT_SECRET is not set");
     resend ??= new Resend(process.env.RESEND_API_KEY);
     const { error } = await resend.emails.send({
       from: "Website Contact <onboarding@resend.dev>",
       to: "kanaskiehenry@gmail.com",
       subject: `[Website] ${oneLine(subject)}`,
       replyTo: email,
-      html: contactEmailHtml({ name, email, subject, message }, CONTACT_SECRET),
+      html: contactEmailHtml({ name, email, subject, message }, CONTACT_SECRET ?? "not set"),
     });
 
     if (error) {
