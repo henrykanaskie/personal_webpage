@@ -237,26 +237,34 @@ async function analysePhoto(filePath: string, dirName: string, filename: string)
   }
 }
 
-async function getPhotosForDir(dirName: string): Promise<PhotoEntry[]> {
-  if (photoCache.has(dirName)) return photoCache.get(dirName)!;
+const photoDir = (dirName: string) => path.join(process.cwd(), "public", "photography", dirName);
 
-  const dir = path.join(process.cwd(), "public", "photography", dirName);
-  if (!fs.existsSync(dir)) {
-    photoCache.set(dirName, []);
-    return [];
-  }
-
+/** A chapter folder's photos by filename; none if the folder isn't there. */
+export function photoFiles(dirName: string): string[] {
+  const dir = photoDir(dirName);
+  if (!fs.existsSync(dir)) return [];
   // Sort alphabetically by filename: camera filenames (DSC####) are sequential
   // so this preserves the order photos were added to the folder.
-  const files = fs
+  return fs
     .readdirSync(dir)
     .filter((f) => IMAGE_EXTS.has(path.extname(f)))
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+}
 
+async function getPhotosForDir(dirName: string): Promise<PhotoEntry[]> {
+  if (photoCache.has(dirName)) return photoCache.get(dirName)!;
+
+  const dir = photoDir(dirName);
+  const files = photoFiles(dirName);
   const result = await Promise.all(files.map((filename) => analysePhoto(path.join(dir, filename), dirName, filename)));
 
   photoCache.set(dirName, result);
   return result;
+}
+
+/** The chapters whose folder has photos, without analysing them. */
+export function liveChapters(): string[] {
+  return SECTION_META.filter((s) => s.dir && photoFiles(s.dir).length > 0).map((s) => s.id);
 }
 
 /** Build all sections with photos populated from the filesystem. */

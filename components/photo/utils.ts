@@ -26,6 +26,11 @@ export function coverSrc(photo: PhotoEntry): string {
   return getImageProps({ src: photo.src, alt: "", width: 1600, height: Math.round(1600 / aspect(photo)), quality: 70 }).props.src;
 }
 
+/** The lightbox's copy of a photo for a phone (app/photo-phone), a fraction of the original's download. */
+export function phoneSrc(src: string): string {
+  return src.replace(/^\/photography\//, "/photo-phone/");
+}
+
 /** A chapter heading's size: long titles get a smaller viewport-relative size so they fit on one line. */
 export function chapterTitleSize(title: string): string {
   return `clamp(1.9rem, ${Math.min(17, 150 / title.length).toFixed(1)}vw, 15rem)`;

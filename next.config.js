@@ -3,6 +3,7 @@ const nextConfig = {
   reactStrictMode: true,
   outputFileTracingExcludes: {
     "/photography/[category]": ["./public/photography/**/*"],
+    "/photo-phone/[dir]/[file]": ["./public/photography/**/*"],
   },
 };
 
