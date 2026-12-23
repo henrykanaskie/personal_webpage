@@ -83,7 +83,7 @@ export function useContactForm() {
   });
 
   // For screen readers: the outcome, or what still needs fixing
-  const announcement = status === "sent" ? "Message sent" : status === "error" ? error : Object.values(fieldErrors).join(". ");
+  const announcement = Object.values(fieldErrors).join(". ") || (status === "sent" ? "Message sent" : status === "error" ? error : "");
 
   return { values, update, status, setStatus, error, fieldErrors, focused, focusProps, honeypotProps, announcement, begin, submit };
 }
