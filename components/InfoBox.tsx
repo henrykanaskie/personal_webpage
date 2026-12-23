@@ -118,6 +118,7 @@ export default function InfoBox({
           {extraInfo && (
             <div className="mt-6 flex justify-center">
               <button
+                aria-expanded={bubble.isBubbleOpen}
                 onClick={bubble.isBubbleOpen ? bubble.requestPop : bubble.openBubble}
                 className={`${spill("pill", spillSeed(title))} group px-4 py-2 rounded-full text-sm font-semibold hover:-translate-y-px`}
               >

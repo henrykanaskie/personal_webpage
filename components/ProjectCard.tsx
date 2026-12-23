@@ -501,10 +501,10 @@ export default function ProjectCard({
 
           {/* Bubble toggles */}
           <div className="mt-6 mb-1 flex justify-center gap-9">
-            <button onClick={about.isBubbleOpen ? about.requestPop : about.openBubble} className={`${spill("short", seed)} ${toggleClass}`}>
+            <button aria-expanded={about.isBubbleOpen} onClick={about.isBubbleOpen ? about.requestPop : about.openBubble} className={`${spill("short", seed)} ${toggleClass}`}>
               <span className="relative z-10">{about.isBubbleOpen ? "Close" : "About"}</span>
             </button>
-            <button onClick={linksBubble.isBubbleOpen ? linksBubble.requestPop : linksBubble.openBubble} className={`${spill("short", seed + 1)} ${toggleClass}`}>
+            <button aria-expanded={linksBubble.isBubbleOpen} onClick={linksBubble.isBubbleOpen ? linksBubble.requestPop : linksBubble.openBubble} className={`${spill("short", seed + 1)} ${toggleClass}`}>
               <span className="relative z-10">{linksBubble.isBubbleOpen ? "Close" : "Links"}</span>
             </button>
           </div>

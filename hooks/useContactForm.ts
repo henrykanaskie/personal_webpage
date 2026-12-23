@@ -82,5 +82,8 @@ export function useContactForm() {
     onBlur: () => setFocused(null),
   });
 
-  return { values, update, status, setStatus, error, fieldErrors, focused, focusProps, honeypotProps, begin, submit };
+  // For screen readers: the outcome, or what still needs fixing
+  const announcement = status === "sent" ? "Message sent" : status === "error" ? error : Object.values(fieldErrors).join(". ");
+
+  return { values, update, status, setStatus, error, fieldErrors, focused, focusProps, honeypotProps, announcement, begin, submit };
 }

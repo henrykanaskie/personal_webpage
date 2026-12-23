@@ -37,7 +37,7 @@ export default function AboutClient() {
   const isDark = useIsDark();
   const t = photoTheme(isDark);
 
-  const { values, update, status, setStatus, error, fieldErrors, focused, focusProps, honeypotProps, submit } = useContactForm();
+  const { values, update, status, setStatus, error, fieldErrors, focused, focusProps, honeypotProps, announcement, submit } = useContactForm();
 
   const errorColor = isDark ? "rgb(255,150,150)" : "rgb(185,50,55)";
   const fieldStyle = (field: ContactField): React.CSSProperties => ({
@@ -268,12 +268,16 @@ export default function AboutClient() {
 
         <form onSubmit={submit} noValidate style={{ display: "flex", flexDirection: "column", gap: 16, position: "relative" }}>
           <input {...honeypotProps} />
+          <p role="status" className="sr-only">
+            {announcement}
+          </p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 16 }}>
             {(["name", "email"] as const).map((field) => (
               <label key={field} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                 <span style={{ ...MONO, fontSize: 8.5, color: t.sub }}>{field}</span>
                 <input
                   id={`contact-${field}`}
+                  aria-invalid={!!fieldErrors[field]}
                   type={field === "email" ? "email" : "text"}
                   autoComplete={field === "email" ? "email" : "name"}
                   value={values[field]}
@@ -289,6 +293,7 @@ export default function AboutClient() {
             <span style={{ ...MONO, fontSize: 8.5, color: t.sub }}>Subject</span>
             <input
               id="contact-subject"
+              aria-invalid={!!fieldErrors.subject}
               type="text"
               value={values.subject}
               onChange={(e) => update("subject", e.target.value)}
@@ -301,6 +306,7 @@ export default function AboutClient() {
             <span style={{ ...MONO, fontSize: 8.5, color: t.sub }}>Message</span>
             <textarea
               id="contact-message"
+              aria-invalid={!!fieldErrors.message}
               rows={6}
               value={values.message}
               onChange={(e) => update("message", e.target.value)}

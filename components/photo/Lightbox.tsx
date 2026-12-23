@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import type { PhotoEntry } from "@/app/photography/data";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { shutter } from "./feedback";
 import FadeImage from "./FadeImage";
 import {
@@ -15,6 +16,7 @@ import {
   formatAperture,
   formatFocal,
   formatShutter,
+  phoneSrc,
   pad2,
   photoTheme,
   rgbTriplet,
@@ -102,6 +104,10 @@ export default function Lightbox({
   const [copied, setCopied] = useState<string | null>(null);
   const [direction, setDirection] = useState(0);
   const [isDesktop, setIsDesktop] = useState(true);
+  // Decided once: turning the phone shouldn't fetch the photo again
+  const [viewSrc] = useState(() => (Math.min(window.innerWidth, window.innerHeight) < 600 ? phoneSrc : (src: string) => src));
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef);
   const stripRef = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
@@ -197,6 +203,8 @@ export default function Lightbox({
 
   return (
     <motion.div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={`${item.sectionTitle} photo ${index + 1} of ${items.length}`}
@@ -204,7 +212,7 @@ export default function Lightbox({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.3 } }}
       transition={{ duration: 0.4 }}
-      style={{ position: "fixed", inset: 0, zIndex: 70, overflow: "hidden" }}
+      style={{ position: "fixed", inset: 0, zIndex: 70, overflow: "hidden", outline: "none" }}
       onClick={onClose}
       onTouchStart={(e) => {
         // Gestures that begin on the filmstrip or the info sheet scroll those, not the viewer
@@ -296,12 +304,13 @@ export default function Lightbox({
               style={{ position: "absolute", inset: 0, overflow: "hidden" }}
             >
               <FadeImage
-                src={photo.src}
+                src={viewSrc(photo.src)}
                 alt={photo.alt ?? `${item.sectionTitle} photograph ${index + 1}`}
                 fill
                 // The original file, not Next's optimizer: that re-encodes to WebP at quality 75
                 // (90 isn't in Next 16's allowed qualities) and drops the colour profile, which
-                // blocked up skies and shifted the colours. The originals are already capped at 2400px.
+                // blocked up skies and shifted the colours. The originals are already capped at 2400px;
+                // a phone gets a smaller copy made with the same care (app/photo-phone).
                 unoptimized
                 style={{ objectFit: "cover" }}
                 priority
@@ -372,7 +381,7 @@ export default function Lightbox({
           .map((i) => (
             <Image
               key={items[i].photo.src}
-              src={items[i].photo.src}
+              src={viewSrc(items[i].photo.src)}
               alt=""
               width={items[i].photo.width}
               height={items[i].photo.height}

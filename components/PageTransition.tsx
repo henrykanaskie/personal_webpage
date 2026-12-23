@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useContext, useRef, useCallback, useLayoutEffect } from "react";
 import { LayoutRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { settle } from "@/lib/motion";
@@ -42,26 +42,29 @@ export default function PageTransition({
   //     from the click, so the paper never blinks between pages. The new page
   //     then rises into place on a critically damped spring.
   const photo = !!pathname?.startsWith("/photography");
+  // With reduced motion asked for, pages and cards fade without travelling.
   return (
-    <AnimatePresence mode="wait" onExitComplete={onExitComplete}>
-      <motion.div
-        key={pathname}
-        initial={photo ? { opacity: 0 } : { opacity: 0, y: 18 }}
-        animate={{
-          opacity: 1,
-          y: 0,
-          transition: photo
-            ? { duration: 0.3, ease: [0.22, 1, 0.36, 1] }
-            : { opacity: { duration: 0.35, ease: [0.22, 1, 0.36, 1] }, y: settle },
-        }}
-        exit={
-          photo
-            ? { opacity: 0, transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }
-            : { opacity: 0, y: -10, transition: { duration: 0.24, ease: [0.4, 0, 1, 1] } }
-        }
-      >
-        <FrozenRouter>{children}</FrozenRouter>
-      </motion.div>
-    </AnimatePresence>
+    <MotionConfig reducedMotion="user">
+      <AnimatePresence mode="wait" onExitComplete={onExitComplete}>
+        <motion.div
+          key={pathname}
+          initial={photo ? { opacity: 0 } : { opacity: 0, y: 18 }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            transition: photo
+              ? { duration: 0.3, ease: [0.22, 1, 0.36, 1] }
+              : { opacity: { duration: 0.35, ease: [0.22, 1, 0.36, 1] }, y: settle },
+          }}
+          exit={
+            photo
+              ? { opacity: 0, transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }
+              : { opacity: 0, y: -10, transition: { duration: 0.24, ease: [0.4, 0, 1, 1] } }
+          }
+        >
+          <FrozenRouter>{children}</FrozenRouter>
+        </motion.div>
+      </AnimatePresence>
+    </MotionConfig>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { CS_SECTIONS, type CsSection } from "@/lib/site";
+import { CS_SECTIONS, sectionLabel, type CsSection } from "@/lib/site";
 
 /**
  * Where the reader is on the CS page: the section whose top is above the
@@ -176,6 +176,8 @@ export default function SectionIndicator({
           return (
             <button
               key={id}
+              aria-label={`Go to ${sectionLabel(id)}`}
+              aria-current={isActive ? "true" : undefined}
               onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" })}
               style={{
                 position: "relative",

@@ -1,21 +1,34 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { GlassLayers } from "@/lib/glass";
 import { spill } from "@/lib/spill";
 
-/** A glass sheet over a blurred, dimmed page. Clicking outside the sheet closes it. */
+/** A glass sheet over a blurred, dimmed page. Escape, or clicking outside the sheet, closes it. */
 export default function Modal({
   isDark,
+  label,
   onClose,
   className,
   children,
 }: {
   isDark: boolean;
+  /** What the pop-up is, for screen readers. */
+  label: string;
   onClose: () => void;
   /** Sizing for the sheet, e.g. its max width. */
   className: string;
   children: React.ReactNode;
 }) {
+  const sheet = useRef<HTMLDivElement>(null);
+  useDialogFocus(sheet);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={onClose}>
       <div
@@ -27,7 +40,12 @@ export default function Modal({
         }}
       />
       <div
-        className={`relative w-full ${className} max-h-[90vh] max-h-[90dvh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl glass-panel`}
+        ref={sheet}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        tabIndex={-1}
+        className={`relative w-full ${className} outline-none max-h-[90vh] max-h-[90dvh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl glass-panel`}
         style={{ backgroundColor: isDark ? "rgba(14,16,20,0.72)" : "rgba(255,255,255,0.55)" }}
         onClick={(e) => e.stopPropagation()}
       >

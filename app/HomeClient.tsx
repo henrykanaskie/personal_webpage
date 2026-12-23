@@ -117,7 +117,19 @@ function PhotoSide({
 
       {/* Title */}
       <div style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)" }}>
-        <PhotoTitle text="Photography" covers={covers} isDark={isDark} ink={t.ink} fontSize={isMobile ? "15vw" : "clamp(2.8rem, min(7.2vw, 20vh), 12rem)"} />
+        <Link
+          href="/photography"
+          scroll={false}
+          draggable={false}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onGo();
+          }}
+          style={{ display: "block", textDecoration: "none" }}
+        >
+          <PhotoTitle text="Photography" covers={covers} isDark={isDark} ink={t.ink} fontSize={isMobile ? "15vw" : "clamp(2.8rem, min(7.2vw, 20vh), 12rem)"} />
+        </Link>
       </div>
 
       {/* Chapters, mirroring the CS half's sections: hidden on mobile */}
@@ -177,7 +189,7 @@ function CSSide({
   active: boolean;
   isDark: boolean;
   isMobile: boolean;
-  onGo: (section: string) => void;
+  onGo: (section?: string) => void;
 }) {
   const dotColor = isDark ? "rgba(180,200,255,0.2)" : "rgba(80,100,140,0.22)";
 
@@ -204,11 +216,24 @@ function CSSide({
         >
           Henry Kanaskie
         </p>
-        <div className="flex flex-col items-center" style={{ fontSize: isMobile ? "min(16.5vw, 11vh)" : "clamp(3rem, min(8.2vw, 21vh), 14rem)", marginTop: "0.22em" }}>
-          {["Computer", "Science"].map((word) => (
-            <GlassTitle key={word} text={word} fontSize="1em" containerClassName="!pt-0 !pb-0 h-[0.86em]" disableEntrance noWrap />
-          ))}
-        </div>
+        <h2 className="m-0" style={{ fontSize: isMobile ? "min(16.5vw, 11vh)" : "clamp(3rem, min(8.2vw, 21vh), 14rem)", marginTop: "0.22em" }}>
+          <Link
+            href="/cs"
+            scroll={false}
+            draggable={false}
+            aria-label="Computer Science"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onGo();
+            }}
+            className="flex flex-col items-center"
+          >
+            {["Computer", "Science"].map((word) => (
+              <GlassTitle key={word} as="span" text={word} fontSize="1em" containerClassName="!pt-0 !pb-0 h-[0.86em]" disableEntrance noWrap />
+            ))}
+          </Link>
+        </h2>
         {/* Horizontal nav: hidden on mobile */}
         {!isMobile && (
           <div

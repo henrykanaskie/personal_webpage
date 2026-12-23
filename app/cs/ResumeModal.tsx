@@ -19,7 +19,7 @@ export default function ResumeModal({ isDark, onClose }: { isDark: boolean; onCl
   const [inPage] = useState(showsPdfInPage); // the pop-up only ever opens on a click, so never on the server
 
   return (
-    <Modal isDark={isDark} onClose={onClose} className="max-w-3xl">
+    <Modal isDark={isDark} label="Resume" onClose={onClose} className="max-w-3xl">
       <div className="sticky top-0 z-10 flex justify-between items-center p-4">
         <a href={LINKS.resumePdf} download className={`${spill("pill", 1)} flex items-center gap-2 px-4 py-2 rounded-full`}>
           <span

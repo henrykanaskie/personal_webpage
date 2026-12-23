@@ -28,6 +28,7 @@ export default function GlassTitle({
   containerClassName,
   disableEntrance = false,
   noWrap = false,
+  as: Tag = "h2",
 }: {
   text: string;
   svgDrawingLeft?: DrawingName;
@@ -42,6 +43,8 @@ export default function GlassTitle({
   containerClassName?: string;
   disableEntrance?: boolean;
   noWrap?: boolean;
+  /** "span" where the heading is an element around several titles */
+  as?: "h1" | "h2" | "span";
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, amount: 0.3 });
@@ -77,7 +80,7 @@ export default function GlassTitle({
         </div>
       )}
 
-      <span
+      <Tag
         className="relative font-[family-name:var(--font-elevated)] font-extrabold tracking-tight leading-none"
         style={{
           fontSize: fontSize ?? "clamp(4rem, 11vw, 10rem)",
@@ -101,7 +104,7 @@ export default function GlassTitle({
         ) : (
           <span className="relative metal-text">{text}</span>
         )}
-      </span>
+      </Tag>
 
       {/* Right drawing: overlaps into the text with a negative margin, mirrored */}
       {svgDrawingRight && (

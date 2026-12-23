@@ -57,6 +57,7 @@ export default function AboutSheet({
   return (
     <div className="relative z-[1] w-full flex flex-col items-center gap-6 md:gap-10 pt-6 md:pt-10">
       <GlassTitle
+        as="h1"
         text="Henry Kanaskie"
         fontSize="clamp(2.6rem, 8.4vw, 8.5rem)"
         containerClassName="!pt-0 !pb-0 md:!pt-2"

@@ -21,7 +21,7 @@ export default function ContactModal({
   form: ReturnType<typeof useContactForm>;
   onClose: () => void;
 }) {
-  const { values, update, status, error, fieldErrors, focused, focusProps, honeypotProps, submit } = form;
+  const { values, update, status, error, fieldErrors, focused, focusProps, honeypotProps, announcement, submit } = form;
 
   const fieldStyle = (field: ContactField): React.CSSProperties => ({
     backgroundColor: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.02)",
@@ -35,7 +35,7 @@ export default function ContactModal({
   });
 
   return (
-    <Modal isDark={isDark} onClose={onClose} className="max-w-lg">
+    <Modal isDark={isDark} label="Send a message" onClose={onClose} className="max-w-lg">
       <div className="relative z-[1] flex justify-between items-center p-6 pb-0">
         <span className="relative inline-block">
           <span
@@ -52,10 +52,14 @@ export default function ContactModal({
       </div>
       <form onSubmit={submit} noValidate className="relative z-[1] p-6 pb-9 flex flex-col gap-4">
         <input {...honeypotProps} />
+        <p role="status" className="sr-only">
+          {announcement}
+        </p>
         {FIELDS.map(({ field, label, capitalize }) => (
           <div key={field}>
             <span className="relative inline-block">
               <label
+                htmlFor={`message-${field}`}
                 className="block mb-1.5"
                 style={{
                   color: isDark ? "rgba(255,255,255,0.5)" : "rgba(20,28,48,0.5)",
@@ -69,6 +73,8 @@ export default function ContactModal({
             </span>
             {field === "message" ? (
               <textarea
+                id="message-message"
+                aria-invalid={!!fieldErrors.message}
                 rows={5}
                 value={values.message}
                 onChange={(e) => update("message", e.target.value)}
@@ -78,6 +84,8 @@ export default function ContactModal({
               />
             ) : (
               <input
+                id={`message-${field}`}
+                aria-invalid={!!fieldErrors[field]}
                 type={field === "email" ? "email" : "text"}
                 value={values[field]}
                 onChange={(e) => update(field, e.target.value)}
