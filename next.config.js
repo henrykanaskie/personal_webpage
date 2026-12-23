@@ -2,8 +2,9 @@
 const nextConfig = {
   reactStrictMode: true,
   outputFileTracingExcludes: {
-    "/photography/[category]": ["./public/photography/**/*"],
-    "/photo-phone/[dir]/[file]": ["./public/photography/**/*"],
+    // Route names are globs here, so [category] itself would only match one letter
+    "/photography/*": ["./public/photography/**/*"],
+    "/photo-phone/**": ["./public/photography/**/*"],
   },
 };
 
