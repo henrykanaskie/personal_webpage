@@ -21,17 +21,23 @@ function getClientIp(request: Request): string {
 
 export async function POST(request: Request) {
   try {
-    const { name, email, subject, message, website, formOpenedAt } =
+    const { name, email, subject, message, website, openForMs } =
       await request.json();
 
     // Honeypot: bots fill this hidden field, humans never see it
     if (website) {
+      console.warn("contact: dropped a submission that filled the honeypot");
       return NextResponse.json({ success: true });
     }
 
-    // Timing check: reject submissions faster than 2 seconds (bots are instant)
-    if (typeof formOpenedAt === "number" && Date.now() - formOpenedAt < 2000) {
-      return NextResponse.json({ success: true });
+    // Timing check: turn back submissions faster than 2 seconds (bots are instant).
+    // The browser reports how long the form was open, so this can be wrong; it says
+    // so instead of claiming success, and a person can simply press send again.
+    if (typeof openForMs === "number" && openForMs < 2000) {
+      return NextResponse.json(
+        { error: "That was quick! Please press send again." },
+        { status: 400 }
+      );
     }
 
     // Rate limiting
@@ -77,6 +83,7 @@ export async function POST(request: Request) {
     });
 
     if (error) {
+      console.error("contact: Resend refused the message:", error.name);
       return NextResponse.json(
         { error: "Failed to send email." },
         { status: 500 }
@@ -84,7 +91,8 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ success: true });
-  } catch {
+  } catch (err) {
+    console.error("contact: failed:", err instanceof Error ? err.message : "unknown error");
     return NextResponse.json(
       { error: "Something went wrong." },
       { status: 500 }

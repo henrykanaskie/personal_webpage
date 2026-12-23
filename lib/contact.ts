@@ -9,7 +9,9 @@ export type ContactErrors = Partial<Record<ContactField, string>>;
 
 export const EMPTY_CONTACT: ContactValues = { name: "", email: "", subject: "", message: "" };
 
-export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+// The length check comes first: the pattern backtracks quadratically, so a long
+// run of dots would hold the server for seconds. 254 is the longest real address.
+export const isEmail = (v: string) => v.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 export function validateContact(values: ContactValues): ContactErrors {
   const errs: ContactErrors = {};

@@ -7,13 +7,14 @@ type ContactStatus = "idle" | "sending" | "sent" | "error";
 
 /**
  * State and submission for a contact form posting to /api/contact. The route
- * drops anything that fills the honeypot or arrives within two seconds of the
- * form opening, so call `begin` whenever the form is (re)opened.
+ * drops anything that fills the honeypot and turns back anything sent within two
+ * seconds of the form opening, so call `begin` whenever the form is (re)opened.
+ * The time is measured with performance.now(), which the visitor's clock can't skew.
  */
 export function useContactForm() {
   const [values, setValues] = useState(EMPTY_CONTACT);
   const [honeypot, setHoneypot] = useState("");
-  const openedAt = useRef(Date.now());
+  const openedAt = useRef(performance.now());
   const [status, setStatus] = useState<ContactStatus>("idle");
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<ContactErrors>({});
@@ -31,7 +32,7 @@ export function useContactForm() {
 
   const begin = () => {
     setStatus("idle");
-    openedAt.current = Date.now();
+    openedAt.current = performance.now();
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -45,7 +46,7 @@ export function useContactForm() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, website: honeypot, formOpenedAt: openedAt.current }),
+        body: JSON.stringify({ ...values, website: honeypot, openForMs: performance.now() - openedAt.current }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -70,6 +71,9 @@ export function useContactForm() {
     tabIndex: -1,
     "aria-hidden": true,
     autoComplete: "off",
+    // Password managers would otherwise fill it and make a person look like a bot
+    "data-1p-ignore": true,
+    "data-lpignore": "true",
     style: { position: "absolute", left: "-9999px", opacity: 0, pointerEvents: "none" },
   } as const;
 
