@@ -6,6 +6,8 @@ import PageTransition from "@/components/PageTransition";
 import PhotographyBackground from "@/components/PhotographyBackground";
 import DotField from "@/components/DotField";
 import { photo } from "@/lib/tokens";
+import { SITE_URL } from "@/lib/site";
+import { THEME_KEY } from "@/lib/theme";
 
 const dmSans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "700"] });
 const spaceGrotesk = Space_Grotesk({
@@ -14,8 +16,13 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Henry Kanaskie",
+  metadataBase: new URL(SITE_URL),
+  title: { default: "Henry Kanaskie", template: "%s | Henry Kanaskie" },
   description: "Machine learning engineer and photographer based in Salem, Oregon. I build software that makes a real difference and capture the world as I find it.",
+  // "./" is each page's own address; titles and descriptions follow the page's
+  alternates: { canonical: "./" },
+  openGraph: { siteName: "Henry Kanaskie", type: "website", url: "./" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({
@@ -31,6 +38,10 @@ export default function RootLayout({
             __html: `
               (function() {
                 var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                try {
+                  var chosen = localStorage.getItem('${THEME_KEY}');
+                  if (chosen) prefersDark = chosen === 'dark';
+                } catch (e) {}
                 if (prefersDark) {
                   document.documentElement.classList.add('dark');
                 }

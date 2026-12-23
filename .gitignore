@@ -10,3 +10,9 @@ node_modules/
 svgs/preview/
 __pycache__/
 !svgs/source_art/*.svg
+
+# The browser tab icon
+!app/icon.svg
+
+# An old build folder
+/dev/

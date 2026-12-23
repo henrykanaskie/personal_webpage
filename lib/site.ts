@@ -8,6 +8,8 @@ export type CsSection = (typeof CS_SECTIONS)[number];
 /** Section name as shown in navigation. */
 export const sectionLabel = (id: CsSection) => id[0].toUpperCase() + id.slice(1);
 
+export const SITE_URL = "https://henrykanaskie.com";
+
 export const LINKS = {
   linkedin: "https://linkedin.com/in/henry-kanaskie",
   github: "https://github.com/henrykanaskie",

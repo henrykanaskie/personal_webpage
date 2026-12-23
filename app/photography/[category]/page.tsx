@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SECTION_META } from "../data";
 import { buildSection, buildSections } from "../getPhotos";
@@ -5,6 +6,14 @@ import CategoryPageClient, { ChapterLink } from "./CategoryPageClient";
 
 export function generateStaticParams() {
   return SECTION_META.map((s) => ({ category: s.id }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ category: string }> }): Promise<Metadata> {
+  const { category } = await params;
+  const section = SECTION_META.find((s) => s.id === category);
+  if (!section) return {};
+  const title = section.title.endsWith("photography") ? section.title : `${section.title} Photography`;
+  return { title, description: `${section.title}: ${section.sub}. Photographs by Henry Kanaskie.` };
 }
 
 export default async function CategoryPage({ params }: { params: Promise<{ category: string }> }) {

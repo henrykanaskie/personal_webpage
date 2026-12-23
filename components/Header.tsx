@@ -9,6 +9,7 @@ import FeedbackToggle from "./photo/FeedbackToggle";
 import { photoTheme } from "./photo/utils";
 import { runThemeTransition } from "@/lib/themeTransition";
 import { photo } from "@/lib/tokens";
+import { rememberTheme, startsDark } from "@/lib/theme";
 import { CS_SECTIONS, rememberCsSection, sectionLabel, type CsSection } from "@/lib/site";
 import { spill } from "@/lib/spill";
 
@@ -208,13 +209,15 @@ export default function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Follow the system theme (the boot script in app/layout.tsx applied it before paint)
+  // The visitor's own choice, else the system theme (the boot script in app/layout.tsx applied it before paint)
   useEffect(() => {
     setMounted(true);
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    setIsDark(mediaQuery.matches);
-    document.documentElement.classList.toggle("dark", mediaQuery.matches);
+    const dark = startsDark();
+    setIsDark(dark);
+    document.documentElement.classList.toggle("dark", dark);
     const handleChange = (e: MediaQueryListEvent) => {
+      rememberTheme(e.matches);
       setIsDark(e.matches);
       document.documentElement.classList.toggle("dark", e.matches);
     };
@@ -226,6 +229,7 @@ export default function Header() {
   // which starts from the toggle that was pressed.
   const toggleDarkMode = (e: React.MouseEvent<HTMLElement>) => {
     const newDark = !isDark;
+    rememberTheme(newDark);
     const r = e.currentTarget.getBoundingClientRect();
     runThemeTransition({
       x: r.left + r.width / 2,
