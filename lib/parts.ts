@@ -1,11 +1,11 @@
 // ─── Parts list ─────────────────────────────────────────────────────────────
 // Every project, public or private, as a row on a drawing's bill of materials.
 //
-// The first ten rows come from the source of truth for the GitHub profile,
+// The first eleven rows come from the source of truth for the GitHub profile,
 // henrykanaskie/henrykanaskie data/profile.toml: same reference designators,
 // same status bands, same completion figures. Change them there first and copy
 // them here, so the site and the profile never disagree about a project.
-// The last three are site-only projects that are not on the profile's sheet.
+// The last two are site-only projects that are not on the profile's sheet.
 
 export type PartStatus = "QUALIFIED" | "FLIGHT" | "BREADBOARD" | "CONCEPT";
 
@@ -100,6 +100,15 @@ export const parts: Part[] = [
     status: "QUALIFIED",
     completion: 1,
     note: "private",
+  },
+  {
+    pn: "APP-04",
+    name: "research-brain",
+    does: "A research library on my own computer that lays the papers I read out as a map.",
+    stack: "Python · Chrome extension",
+    status: "FLIGHT",
+    completion: 0.9,
+    repo: "https://github.com/henrykanaskie/research-brain",
   },
   {
     pn: "APP-02",
