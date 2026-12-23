@@ -126,9 +126,7 @@ export const PROJECTS: Project[] = [
     thumbnail: "/projects/sprite-room.webp",
     description:
       "A macOS app that drops from the notch and renders a live coding agent's activity as a pixel-art room: each agent a character, each tool call something it is visibly doing. Read-only by design: it never controls an agent or shows prompt content. 871 tests across 87 suites and a replay harness keep the scene deterministic.",
-    links: {
-      githubUrl: "https://github.com/henrykanaskie/animAgent",
-    },
+    links: {},
     svgs: [
       {
         drawing: "spriteRoom",

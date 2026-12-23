@@ -72,7 +72,7 @@ export const parts: Part[] = [
     stack: "Swift · SpriteKit · AppKit",
     status: "QUALIFIED",
     completion: 1,
-    repo: "https://github.com/henrykanaskie/animAgent",
+    note: "private",
   },
   {
     pn: "TUL-02",
