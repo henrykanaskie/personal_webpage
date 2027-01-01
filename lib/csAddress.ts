@@ -29,5 +29,9 @@ export function keepAddress(active: CsSection) {
   const now = window.location.hash.slice(1);
   if (now && document.getElementById(active)?.contains(document.getElementById(now))) return;
   const href = sectionHref(active);
-  if (window.location.pathname === "/cs" && window.location.pathname + window.location.hash !== href) window.history.replaceState(null, "", href);
+  if (window.location.pathname === "/cs" && window.location.pathname + window.location.hash !== href) {
+    // Around Next's own version of replaceState, which also drops a navigation that is under way:
+    // a link clicked just as the scroll crossed into another section did nothing
+    History.prototype.replaceState.call(window.history, window.history.state, "", href);
+  }
 }
