@@ -259,8 +259,14 @@ test("a chapter's last photo leads to the next chapter", async ({ page }) => {
   for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowRight");
   await page.getByRole("dialog").getByRole("link", { name: /^Next chapter/ }).click();
   await expect(page).toHaveURL("/photography/street");
+  await expect(page.locator("main h1")).toHaveText("Street");
+  await page.waitForTimeout(600);
   await page.goBack();
+  await expect(page.locator("main h1")).toHaveText("Astrophotography");
+  await page.waitForTimeout(600);
   await expect(page).toHaveURL("/photography/astrophotography");
+  await page.goForward();
+  await expect(page.locator("main h1")).toHaveText("Street");
 });
 
 test.describe("without scripts", () => {

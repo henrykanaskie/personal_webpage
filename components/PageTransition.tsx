@@ -57,6 +57,12 @@ export default function PageTransition({
     // (carrying on in the direction the reader was going, where the browser can say which)
     const entry = () => (window as { navigation?: { currentEntry?: { index: number } } }).navigation?.currentEntry?.index ?? 0;
     let last = entry();
+    // A new page or an opened photo is an entry of its own; going back or on is counted in skipPhoto
+    const onEntry = (e: Event) => {
+      if ((e as Event & { navigationType: string | null }).navigationType !== "traverse") last = entry();
+    };
+    const nav = (window as { navigation?: EventTarget }).navigation;
+    nav?.addEventListener("currententrychange", onEntry);
     const skipPhoto = () => {
       const forward = entry() > last;
       last = entry();
@@ -96,6 +102,7 @@ export default function PageTransition({
     window.addEventListener("pagehide", storePlace);
     document.addEventListener("click", onClick, true);
     return () => {
+      nav?.removeEventListener("currententrychange", onEntry);
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("hashchange", onHash);
       window.removeEventListener("pagehide", storePlace);
