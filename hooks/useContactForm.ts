@@ -102,7 +102,7 @@ export function useContactForm() {
         body: JSON.stringify({ ...values, website: honeypot, openForMs: performance.now() - openedAt.current }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
+      if (!res.ok || !data.success) {
         settle("error");
         setError(data.error || FAILED);
         return;
@@ -110,9 +110,10 @@ export function useContactForm() {
       settle("sent");
       setValues(EMPTY_CONTACT);
       keep(null);
-    } catch {
+    } catch (e) {
       settle("error");
-      setError(navigator.onLine ? FAILED : "You seem to be offline. Your message is still here, so try again once you're connected.");
+      if ((e as Error).name === "TimeoutError") setError("I couldn't confirm that your message was sent. Please try again in a minute, or email me instead.");
+      else setError(navigator.onLine ? FAILED : "You seem to be offline. Your message is still here, so try again once you're connected.");
     }
   };
 

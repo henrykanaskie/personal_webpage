@@ -37,7 +37,11 @@ export function useDialogFocus(ref: React.RefObject<HTMLElement | null>) {
     return () => {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("focusin", onFocusIn);
-      opener?.focus({ preventScroll: true });
+      // (or the page, if what opened it has gone)
+      if (opener?.isConnected && opener !== document.body) return opener.focus({ preventScroll: true });
+      const main = document.querySelector("main");
+      if (main) main.tabIndex = -1;
+      main?.focus({ preventScroll: true });
     };
   }, [ref]);
 }

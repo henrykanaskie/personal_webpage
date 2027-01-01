@@ -1,11 +1,12 @@
 "use client";
 
+import { useEffect } from "react";
 import { EMAIL } from "@/lib/site";
 import { LOCATION } from "@/lib/profile";
 import FadeImage from "@/components/photo/FadeImage";
 import { motion } from "framer-motion";
 import { useIsDark } from "@/hooks/useIsDark";
-import { useContactForm } from "@/hooks/useContactForm";
+import { useContact } from "@/components/ContactProvider";
 import type { ContactField } from "@/lib/contact";
 import { MONO, EASE_OUT, photoTheme } from "@/components/photo/utils";
 
@@ -39,7 +40,13 @@ export default function AboutClient() {
   const isDark = useIsDark();
   const t = photoTheme(isDark);
 
-  const { values, update, status, setStatus, error, fieldErrors, focused, fieldProps, honeypotProps, announcement, submit, emailInstead, sentRef } = useContactForm();
+  const { values, update, status, setStatus, error, fieldErrors, focused, fieldProps, honeypotProps, announcement, submit, emailInstead, sentRef, begin, end } = useContact();
+  useEffect(() => {
+    begin();
+    return end;
+    // once per visit: both only touch the form's own state
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const errorColor = isDark ? "rgb(255,150,150)" : "rgb(185,50,55)";
   const fieldStyle = (field: ContactField): React.CSSProperties => ({

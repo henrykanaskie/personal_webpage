@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { DM_Sans, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/Header";
+import { ContactProvider } from "@/components/ContactProvider";
 import PageTransition from "@/components/PageTransition";
 import PhotographyBackground from "@/components/PhotographyBackground";
 import DotField from "@/components/DotField";
@@ -77,18 +78,20 @@ export default function RootLayout({
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PERSON) }} />
         {/* Photos and words fade in, which takes a script; without one they're simply there */}
         <noscript>
-          <style>{'img,main [style*="opacity:0"]{opacity:1!important;transform:none!important}'}</style>
+          <style>{'img,main [style*="opacity:0"]{opacity:1!important;transform:none!important}.mini-flight{display:none}'}</style>
         </noscript>
       </head>
       <body className={`${dmSans.className} ${spaceGrotesk.variable}`}>
         <PhotographyBackground />
         <DotField />
-        <div className="w-full">
-          <Header />
-          <main className="px-3 pt-10 md:pt-0">
-            <PageTransition>{children}</PageTransition>
-          </main>
-        </div>
+        <ContactProvider>
+          <div className="w-full">
+            <Header />
+            <main className="px-3 pt-10 md:pt-0">
+              <PageTransition>{children}</PageTransition>
+            </main>
+          </div>
+        </ContactProvider>
       </body>
     </html>
   );
