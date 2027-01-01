@@ -312,6 +312,9 @@ export default function DepthWorld({
         panY = ty * ease;
       }
 
+      // The title being approached has the view to itself; the one behind it comes up as it passes
+      const nearest = Math.min(...planes.map((p) => (p.kind === "station" && p.z > camZ ? p.z - camZ : Infinity)));
+
       let best = Infinity;
       let bestIdx = 0;
       for (let i = 0; i < planes.length; i++) {
@@ -329,6 +332,7 @@ export default function DepthWorld({
         // Out of the dark far away; gone only in the last moment before the lens
         let o = rel > FAR * 0.6 ? 1 - (rel - FAR * 0.6) / (FAR * 0.4) : 1;
         if (rel < 160 && !isTarget) o *= Math.max(0, (rel + 200) / 360);
+        if (p.kind === "station" && rel > nearest) o *= Math.max(0, 1 - nearest / 500);
         // While floating to a target, anything else that comes close to the lens dissolves as it
         // nears instead of whipping past at the float's full speed
         // (phased in over the first quarter second, so things already close don't dim at the click)
