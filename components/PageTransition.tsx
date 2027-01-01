@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { useContext, useRef, useCallback, useLayoutEffect } from "react";
+import { useContext, useEffect, useRef, useCallback, useLayoutEffect } from "react";
 import { LayoutRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { settle } from "@/lib/motion";
 
@@ -29,8 +29,40 @@ export default function PageTransition({
     }
   }, []);
 
+  // A new page opens at its top; the back button returns to where the reader
+  // was. /cs opens at its own address instead (CSClient.tsx).
+  const shown = useRef(pathname);
+  const going = useRef(pathname);
+  const back = useRef(false);
+  const places = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    going.current = pathname;
+  }, [pathname]);
+  useEffect(() => {
+    const keep = () => {
+      if (shown.current === going.current) places.current.set(shown.current, window.scrollY);
+    };
+    const onPop = () => (back.current = window.location.pathname !== shown.current);
+    window.addEventListener("scroll", keep, { passive: true });
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("scroll", keep);
+      window.removeEventListener("popstate", onPop);
+    };
+  }, []);
+
   const onExitComplete = useCallback(() => {
+    shown.current = going.current;
+    const y = back.current && shown.current !== "/cs" ? (places.current.get(shown.current) ?? 0) : 0;
+    back.current = false;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    // once the page is tall enough to go there
+    let tries = 0;
+    const go = () => {
+      if (document.documentElement.scrollHeight >= y + window.innerHeight || ++tries > 30) window.scrollTo({ top: y, behavior: "instant" });
+      else requestAnimationFrame(go);
+    };
+    if (y > 0) requestAnimationFrame(go);
   }, []);
 
   // Single AnimatePresence for all routes.
