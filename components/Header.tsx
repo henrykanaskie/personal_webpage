@@ -11,7 +11,7 @@ import { runThemeTransition, warmTheme } from "@/lib/themeTransition";
 import { whenIdle } from "@/lib/idle";
 import { photo } from "@/lib/tokens";
 import { rememberTheme, startsDark } from "@/lib/theme";
-import { CS_SECTIONS, sectionHref, sectionLabel, type CsSection } from "@/lib/site";
+import { LINKS, CS_SECTIONS, sectionHref, sectionLabel, type CsSection } from "@/lib/site";
 import { goToCsSection } from "@/lib/csAddress";
 import { spill } from "@/lib/spill";
 
@@ -20,6 +20,7 @@ import { spill } from "@/lib/spill";
 const csNavLinks: { name: string; href: string; sectionId: CsSection | null }[] = [
   ...CS_SECTIONS.map((id) => ({ name: sectionLabel(id), href: sectionHref(id), sectionId: id })),
   { name: "Resume", href: "/resume", sectionId: null },
+  { name: "Email", href: LINKS.email, sectionId: null },
 ];
 
 // ─── Split view icon ──────────────────────────────────────────────────────────
@@ -182,9 +183,13 @@ export default function Header() {
   // Hide the nav while a photo lightbox is open, and the CS nav links while a
   // CS modal (resume / email) is open
   const [csModalOpen, setCsModalOpen] = useState(false);
+  const lightbox = useRef(false);
   useEffect(() => {
     const isOpen = (e: Event) => (e as CustomEvent<{ open: boolean }>).detail.open;
-    const onLightbox = (e: Event) => setVisible(!isOpen(e));
+    const onLightbox = (e: Event) => {
+      lightbox.current = isOpen(e);
+      setVisible(!lightbox.current);
+    };
     const onCsModal = (e: Event) => setCsModalOpen(isOpen(e));
     window.addEventListener("photoLightbox", onLightbox);
     window.addEventListener("csModal", onCsModal);
@@ -199,6 +204,8 @@ export default function Header() {
     const onScroll = () => {
       // Ignore scroll events while body is frozen during page transitions
       if (document.body.style.position === "fixed") return;
+      // ... and the last of a scroll that was still running when a photo opened
+      if (lightbox.current) return;
       const currentY = window.scrollY;
       if (currentY < 50 || currentY < lastScrollY.current) {
         setVisible(true);
@@ -208,7 +215,7 @@ export default function Header() {
       lastScrollY.current = currentY;
     };
     // (and while the keyboard is in it, however far down the page)
-    const onFocus = (e: FocusEvent) => (e.target as Element).closest?.("header") && setVisible(true);
+    const onFocus = (e: FocusEvent) => !lightbox.current && (e.target as Element).closest?.("header") && setVisible(true);
     document.addEventListener("focusin", onFocus);
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
@@ -314,7 +321,7 @@ export default function Header() {
       {/* Mobile: just home and the theme toggle, pinned to the top corners */}
       {/* (out of the way of a pop-up, which reaches up under them on a phone) */}
       <div className={`${csModalOpen ? "hidden" : ""} md:hidden fixed top-3 left-3 right-3`} style={{ zIndex: 9999, pointerEvents: "none" }}>
-        <div className="flex items-center justify-between">
+        <nav aria-label="Page controls" className="flex items-center justify-between">
           <Link
             href="/"
             scroll={false}
@@ -332,11 +339,12 @@ export default function Header() {
           >
             <ThemeToggleButton isDark={isDark} mounted={mounted} maskId={maskIdMobile} onToggle={toggleDarkMode} />
           </div>
-        </div>
+        </nav>
       </div>
 
-      <header className="sticky top-2 mx-2 mt-2 p-3 hidden md:block" style={{ zIndex: 9999 }}>
-        <nav className="flex items-center gap-2">
+      {/* (under a pop-up while one is open: it used to take the clicks meant for the pop-up's buttons) */}
+      <header className="sticky top-2 mx-2 mt-2 p-3 hidden md:block" style={{ zIndex: csModalOpen ? 40 : 9999 }}>
+        <nav aria-label="Main" className="flex items-center gap-2">
           <Link
             href="/"
             scroll={false}
@@ -370,7 +378,7 @@ export default function Header() {
                     e.preventDefault();
                     goToCsSection(link.sectionId);
                   }}
-                  className={`${spill("pill", i)}${active ? " is-current" : ""} px-7 py-3 rounded-full font-semibold text-lg transition-all duration-200`}
+                  className={`${spill("pill", i)}${active ? " is-current" : ""} px-3.5 min-[860px]:px-5 lg:px-7 py-3 rounded-full font-semibold text-base lg:text-lg transition-all duration-200`}
                   aria-current={active ? "page" : undefined}
                 >
                   <span className="relative inline-block" style={{ letterSpacing: "-0.01em" }}>

@@ -11,7 +11,7 @@ export default function NotFound() {
     >
       <h1 style={{ margin: 0, fontSize: "clamp(2rem, 6vw, 4rem)", fontWeight: 700, letterSpacing: "-0.03em", lineHeight: 1 }}>Page not found</h1>
       <p style={{ margin: 0, color: "var(--ink-2)" }}>There&apos;s nothing at this address.</p>
-      <nav className="flex flex-wrap justify-center gap-x-6 gap-y-3">
+      <nav aria-label="Where to go instead" className="flex flex-wrap justify-center gap-x-6 gap-y-3">
         {[
           { href: "/", label: "Home" },
           { href: "/cs", label: "Computer science" },
