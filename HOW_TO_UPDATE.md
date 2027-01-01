@@ -17,10 +17,12 @@ for Google read from it.
   the future: make the change in the month it happens.
 - A new job: add an entry at the top of `ROLES` with a new `id`. Then add a line
   with the same `id` to `LOOKS` in `app/cs/content.ts`: `industry`, and
-  `svgDrawing`, a name from `lib/drawingPaths.ts`. Leave out `svgRotate` and
-  `svgOffset` at first, then adjust by eye. Without a line it gets a plain chip.
-  "More Info" shows once the job has both a `start` and a `location`. The title
-  needs chrome too: step 4 below. `work` is how "Now" in the About facts puts it.
+  `svgDrawing`, a name from `lib/drawingPaths.ts`. Leave out `svgRotate`,
+  `svgOffset` and `svgSize` at first, then adjust by eye: degrees, then pixels
+  (`y` down, `x` in toward the middle of the card), then its size. Without a
+  line it gets a plain chip. "More Info" shows once the job has both a `start`
+  and a `location`. The title needs chrome too, so a word that is in no other
+  title, even "Engineer", means step 4 below (15 minutes). `work` is how "Now" in the About facts puts it.
 - Either way, reread the sentences: the ended job's `story` and `bullets` (past
   tense now), `HEADLINE` and `ROLE_LINE` in the same file, `ABOUT` in
   `app/cs/content.ts`, and the descriptions in `app/layout.tsx` and
@@ -40,15 +42,18 @@ the first three are also on the resume page.
 A new one needs:
 
 1. An entry, copied from a neighbour. Leave out `repo` if the code is private.
+   Describe the picture in `pictureAlt`, in a full sentence.
 2. A picture, 1600 by 900, as `public/projects/<name>.webp`. To make one:
    `node -e 'require("sharp")("in.png").resize(1600, 900).webp().toFile("public/projects/NAME.webp")'`
-3. A drawing of its own; the tests refuse two cards with the same one. `sat`,
-   `rocket` and `cpu` are drawn and on no project yet, though they appear
-   elsewhere on the CS page. For a new one, add a scene to
-   `svgs/draw/plates.py` and its name to `PLATES`, then run `python svgs/draw/plates.py <name>` (`plate.py` lists the packages). Or
-   trace an image: `python svgs/trace.py <name> <image>`. Then run
-   `python svgs/convert.py <name>` and add the name to `lib/drawingPaths.ts`.
-   `svgs/specs/STYLE.md` has the details.
+3. A drawing of its own; the tests refuse two cards with the same one. Either:
+   - use a spare: `sat`, `rocket` and `cpu` are on no project yet, though they
+     appear elsewhere on the CS page;
+   - draw one: add a scene to `svgs/draw/plates.py` and its name to `PLATES`,
+     then run `python svgs/draw/plates.py <name>` (`plate.py` lists the packages);
+   - or trace an image: `python svgs/trace.py <name> <image>`.
+
+   After drawing or tracing, run `python svgs/convert.py <name>` and add the name
+   to `lib/drawingPaths.ts`. `svgs/specs/STYLE.md` has the details.
 4. Its title in chrome. Skip this if `npm test` passes: every word is already there.
    `python scripts/liquid-titles/render.py Unbounded-ExtraBold.ttf Unbounded-Bold.ttf cards`.
    The top of that file says where the fonts and packages come from. It redraws
@@ -60,8 +65,9 @@ A new one needs:
 ## The resume PDF
 
 Replace `public/Kanaskie_Henry_Resume.pdf` and keep the name. Then set
-`RESUME_PDF_FROM` in `lib/site.ts` to `""`. The Resume buttons on the CS page then
-open the PDF; until then they lead to the resume page.
+`RESUME_PDF_FROM` in `lib/site.ts` to `""`. The Resume buttons beside Email,
+LinkedIn and GitHub then open the PDF in a pop-up; until then they lead to the
+resume page, as the one in the top bar always does.
 
 ## A photo
 

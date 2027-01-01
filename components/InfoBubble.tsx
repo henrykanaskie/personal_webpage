@@ -334,6 +334,7 @@ function calcDuration(start: string, end: string): string {
   const months = Math.max(0, (e.getFullYear() - s.getFullYear()) * 12 + (e.getMonth() - s.getMonth()));
   const yrs = Math.floor(months / 12);
   const mo = months % 12;
+  if (months === 0) return end.toLowerCase() === "present" ? "Just started" : "Under a month";
   if (yrs === 0) return plural(mo, "month");
   if (mo === 0) return plural(yrs, "yr");
   return `${plural(yrs, "yr")} ${mo} mo`;
