@@ -38,6 +38,7 @@ import { type Drawing, type Raster, allDrawings, onDrawingsChange } from "@/lib/
 // compilers run it outside the branch that should skip it, so every pixel on
 // screen paid for every drawing. Without the extension the drawings stay DOM.
 const FRAG = (lod: boolean) => `${lod ? "#extension GL_EXT_shader_texture_lod : enable\n#define TEXL(t, uv, l) texture2DLodEXT(t, uv, l)" : "#define TEXL(t, uv, l) vec4(0.0)"}
+#define QUIET_GLASS
 precision highp float;
 uniform vec2 uRes;        // css px
 uniform float uDpr;
@@ -818,7 +819,9 @@ export default function DotField() {
               if (r && r.theme === theme) {
                 const tex = t?.tex ?? gl.createTexture();
                 if (tex) {
-                  gl.activeTexture(gl.TEXTURE0);
+                  // on a unit of its own: units 0 to 3 may already hold this
+                  // frame's drawings, and one came out in another's place
+                  gl.activeTexture(gl.TEXTURE4);
                   gl.bindTexture(gl.TEXTURE_2D, tex);
                   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, r.canvas);
                   gl.generateMipmap(gl.TEXTURE_2D);

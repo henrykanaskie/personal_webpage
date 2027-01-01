@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-/** Whether <html> carries the `dark` class, kept in sync as the theme changes. */
+const subscribe = (changed: () => void) => {
+  const observer = new MutationObserver(changed);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  return () => observer.disconnect();
+};
+const read = () => document.documentElement.classList.contains("dark");
+
+/**
+ * Whether <html> carries the `dark` class, kept in sync as the theme changes.
+ * Call it in the component that needs the answer, not high up the page: every
+ * caller renders again in the first frame of a theme change.
+ */
 export function useIsDark() {
-  const [isDark, setIsDark] = useState(false);
-  useEffect(() => {
-    const el = document.documentElement;
-    setIsDark(el.classList.contains("dark"));
-    const observer = new MutationObserver(() => {
-      setIsDark(el.classList.contains("dark"));
-    });
-    observer.observe(el, { attributes: true, attributeFilter: ["class"] });
-    return () => observer.disconnect();
-  }, []);
-  return isDark;
+  return useSyncExternalStore(subscribe, read, () => false);
 }

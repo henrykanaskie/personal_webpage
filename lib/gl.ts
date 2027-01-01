@@ -112,6 +112,11 @@ vec3 glassFrost(vec2 p, vec2 off, float d, vec2 n) {
   float tilt = 1.0 - sqrt(max(0.0, 1.0 - u * u));
   vec2 v = -n * tilt * 18.9; // zero across the flat middle
   vec3 dots = vec3(glassDot(p + v, off), glassDot(p + v * 1.07, off), glassDot(p + v * 1.14, off));
+#ifdef QUIET_GLASS
+  // Cards hold text, so their dots show in the rim, where the lens bends them,
+  // and are gone by the time the glass is flat: none runs through a word.
+  dots *= u * u;
+#endif
   vec3 col = mix(uBg, uDot, dots * uDotA);
   vec4 dr = drawings(p + v * 1.07);
   return col * (1.0 - dr.a) + dr.rgb;
