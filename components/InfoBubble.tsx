@@ -346,7 +346,7 @@ function calcDuration(start: string, end: string): string {
 /** Gap between the card's side and the bubble, desktop */
 const BUBBLE_GAP = 100;
 
-const smallCaps = { fontSize: 8, textTransform: "uppercase", letterSpacing: "0.1em" } as const;
+const smallCaps = { fontSize: 10, textTransform: "uppercase", letterSpacing: "0.1em" } as const;
 const divider = (margin: string) => <div className="bg-black/[0.22] dark:bg-white/[0.15]" style={{ height: 1, margin }} />;
 
 export function InfoBubble({
@@ -461,7 +461,7 @@ export function InfoBubble({
           </div>
           <div style={{ marginTop: 4 }}>
             <span className="relative inline-block">
-              <span className="text-black/60 dark:text-white/40" style={{ fontSize: 12, letterSpacing: "0.04em" }}>
+              <span className="text-black/60 dark:text-white/65" style={{ fontSize: 12, letterSpacing: "0.04em" }}>
                 {extraInfo.startDate} – {extraInfo.endDate}
               </span>
             </span>
@@ -471,7 +471,7 @@ export function InfoBubble({
 
           {/* Tech Stack */}
           <span className="relative inline-block">
-            <span className="text-black/70 dark:text-white/50" style={smallCaps}>
+            <span className="text-black/70 dark:text-white/70" style={smallCaps}>
               Stack
             </span>
           </span>
@@ -517,7 +517,7 @@ function BubbleFact({ label, value }: { label: string; value: string }) {
   return (
     <>
       <span className="relative inline-block">
-        <span className="text-black/60 dark:text-white/40" style={smallCaps}>
+        <span className="text-black/60 dark:text-white/65" style={smallCaps}>
           {label}
         </span>
       </span>
@@ -535,7 +535,7 @@ function BubbleFact({ label, value }: { label: string; value: string }) {
 /** "tap to dismiss" / "click to dismiss", faint, at the foot of a bubble. */
 export function DismissHint({ style }: { style: React.CSSProperties }) {
   return (
-    <p style={{ ...style, opacity: 0.4 }} className="text-black dark:text-white">
+    <p style={{ ...style, opacity: 0.7 }} className="text-black dark:text-white">
       <span className="hidden [@media(hover:hover)]:inline">click to dismiss</span>
       <span className="[@media(hover:hover)]:hidden">tap to dismiss</span>
     </p>
