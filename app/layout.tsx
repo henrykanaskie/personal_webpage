@@ -6,8 +6,8 @@ import PageTransition from "@/components/PageTransition";
 import PhotographyBackground from "@/components/PhotographyBackground";
 import DotField from "@/components/DotField";
 import { photo } from "@/lib/tokens";
-import { HEADLINE, LOCATION } from "@/lib/profile";
-import { SITE_URL } from "@/lib/site";
+import { CURRENT_ROLE, EDUCATION, HEADLINE, LOCATION, NAME, ROLE_LINE } from "@/lib/profile";
+import { LINKS, SITE_URL } from "@/lib/site";
 import { THEME_KEY } from "@/lib/theme";
 
 const dmSans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "700"] });
@@ -15,6 +15,19 @@ const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-elevated",
 });
+
+/** Who the site is about, for search engines. */
+const PERSON = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: NAME,
+  url: SITE_URL,
+  description: HEADLINE,
+  jobTitle: ROLE_LINE.split(" at ")[0],
+  affiliation: { "@type": "Organization", name: `${CURRENT_ROLE.org}, ${CURRENT_ROLE.area}` },
+  alumniOf: { "@type": "CollegeOrUniversity", name: EDUCATION.school },
+  sameAs: [LINKS.linkedin, LINKS.github, "https://instagram.com/henrykanaskie"],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -61,9 +74,10 @@ export default function RootLayout({
             `,
           }}
         />
-        {/* Photos fade in when they load, which takes a script; without one they're simply there */}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(PERSON) }} />
+        {/* Photos and words fade in, which takes a script; without one they're simply there */}
         <noscript>
-          <style>{"img{opacity:1!important}"}</style>
+          <style>{'img,main [style*="opacity:0"]{opacity:1!important;transform:none!important}'}</style>
         </noscript>
       </head>
       <body className={`${dmSans.className} ${spaceGrotesk.variable}`}>
