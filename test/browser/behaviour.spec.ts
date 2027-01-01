@@ -358,3 +358,26 @@ test("a page sent back in place of an answer isn't taken for success", async ({ 
   await expect(page.getByText("didn't go through").first()).toBeVisible();
   await expect(page.locator('[name="message"]')).toHaveValue("A message long enough to be sent.");
 });
+
+test("the solver's verdict is in view on a phone once it has run", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/cs");
+  await page.getByRole("button", { name: "Try it" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Run solver" }).click();
+  await page.waitForTimeout(600);
+  const verdict = await dialog.getByRole("status").boundingBox();
+  const title = await dialog.getByRole("heading", { name: "Capacitor solver" }).boundingBox();
+  expect(verdict!.y).toBeGreaterThan(title!.y + title!.height);
+  expect(verdict!.y + verdict!.height).toBeLessThan(664);
+});
+
+test("every page for hiring managers has Email on its first screen", async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const path of ["/", "/cs", "/resume"]) {
+      await page.goto(path);
+      await expect(page.locator('a[href^="mailto:"]:visible').first(), `${path} at ${width}`).toBeInViewport({ ratio: 1 });
+    }
+  }
+});
