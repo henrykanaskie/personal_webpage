@@ -22,5 +22,5 @@ export const LINKS = {
   resumePdf: "/Kanaskie_Henry_Resume.pdf",
 } as const;
 
-/** When the PDF was made, said beside it while it is behind /resume. Empty once it is up to date. */
+/** When the PDF was made, while it is behind /resume: the Resume buttons then lead to the page, not the PDF. Empty once it is up to date. */
 export const RESUME_PDF_FROM: string = "March 2026";

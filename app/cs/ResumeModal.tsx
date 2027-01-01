@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import Modal, { CloseButton } from "./Modal";
-import { LINKS, RESUME_PDF_FROM } from "@/lib/site";
+import { LINKS } from "@/lib/site";
 import { spill } from "@/lib/spill";
 import RESUME_PAGES from "@/lib/resumePages.json";
 
@@ -22,7 +21,7 @@ export default function ResumeModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal label="Resume" onClose={onClose} className="max-w-3xl">
       <div className="sticky top-0 z-10 flex justify-between items-center p-4">
-        <a href={LINKS.resumePdf} download aria-label="Download PDF" className={`${spill("pill", 1)} flex items-center gap-2 px-4 py-2 rounded-full`}>
+        <a href={LINKS.resumePdf} download className={`${spill("pill", 1)} flex items-center gap-2 px-4 py-2 rounded-full`}>
           <span
             className="flex items-center gap-2 bg-clip-text text-transparent"
             style={{
@@ -37,21 +36,11 @@ export default function ResumeModal({ onClose }: { onClose: () => void }) {
               <polyline points="7 10 12 15 17 10" />
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
-            {RESUME_PDF_FROM ? `${RESUME_PDF_FROM} PDF` : "Download PDF"}
+            Download PDF
           </span>
         </a>
-        {RESUME_PDF_FROM && (
-          <Link href="/resume" className={`${spill("pill", 2)} rounded-full px-5 py-2 text-[0.9rem] font-semibold`}>
-            <span>Current resume</span>
-          </Link>
-        )}
         <CloseButton onClick={onClose} />
       </div>
-      {RESUME_PDF_FROM && (
-        <p className="relative z-[1] m-0 px-4 pb-3 text-center" style={{ color: "var(--body-ink)", fontSize: 14 }}>
-          This PDF is from {RESUME_PDF_FROM}, before my current roles.
-        </p>
-      )}
       {inPage ? (
         <div className="p-6 pt-0 relative z-[1]">
           <div className="w-full rounded-lg" style={{ height: "80vh", overflow: "hidden", position: "relative" }}>

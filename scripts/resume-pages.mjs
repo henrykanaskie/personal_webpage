@@ -3,7 +3,7 @@
 // always match public/Kanaskie_Henry_Resume.pdf; run it by hand
 // (npm run resume-pages) after changing the PDF to see it in dev.
 import { PDFiumLibrary } from "@hyzyla/pdfium";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, readdir, rm, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
 const WIDTH = 1600;
@@ -23,6 +23,9 @@ for (const page of pdf.pages()) {
   });
   await writeFile(new URL(`public${pages.at(-1).src}`, root), picture.data);
 }
+// a shorter PDF leaves none of the longer one's pages behind
+for (const old of await readdir(new URL("public/", root)))
+  if (/^resume-page-\d+\.webp$/.test(old) && !pages.some((p) => p.src === `/${old}`)) await rm(new URL(`public/${old}`, root));
 pdf.destroy();
 library.destroy();
 await writeFile(new URL("lib/resumePages.json", root), JSON.stringify(pages, null, 2) + "\n");

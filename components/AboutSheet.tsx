@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import AnimatedSvg from "@/components/AnimatedSvg";
 import GlassTitle from "@/components/GlassTitle";
 import { GlassLayers } from "@/lib/glass";
-import { LINKS } from "@/lib/site";
+import { EMAIL, LINKS, RESUME_PDF_FROM } from "@/lib/site";
 import { CURRENT_ROLE, EDUCATION, HEADLINE, NAME, ROLES } from "@/lib/profile";
 import { spill } from "@/lib/spill";
 
@@ -36,13 +37,18 @@ export function ContactButtons({ onEmail, onResume, className = "" }: { onEmail:
     { label: "Email", onClick: onEmail },
     { label: "LinkedIn", href: LINKS.linkedin },
     { label: "GitHub", href: LINKS.github },
-    { label: "Resume", onClick: onResume },
+    // While the PDF is out of date, straight to the page that isn't
+    RESUME_PDF_FROM ? { label: "Resume", href: "/resume" } : { label: "Resume", onClick: onResume },
   ];
   return (
     <div className={`flex flex-wrap gap-x-6 gap-y-5 ${className}`}>
       {buttons.map((b, i) => {
         const cls = `${spill("pill", i + 2)} rounded-full px-5 py-2 font-semibold text-[0.9rem] transition-transform duration-200 hover:-translate-y-px active:translate-y-px cursor-pointer`;
-        return b.href ? (
+        return b.href?.startsWith("/") ? (
+          <Link key={b.label} href={b.href} scroll={false} className={cls}>
+            <span>{b.label}</span>
+          </Link>
+        ) : b.href ? (
           <a key={b.label} href={b.href} target="_blank" rel="noopener noreferrer" className={cls}>
             <span>{b.label}</span>
           </a>
@@ -52,6 +58,8 @@ export function ContactButtons({ onEmail, onResume, className = "" }: { onEmail:
           </button>
         );
       })}
+      {/* on paper, where a button can't be pressed */}
+      <p className="hidden print:block m-0 w-full text-center">{EMAIL}</p>
     </div>
   );
 }
@@ -75,7 +83,7 @@ export default function AboutSheet({
   }, []);
 
   return (
-    <div className="relative z-[1] w-full flex flex-col items-center gap-6 md:gap-10 pt-6 md:pt-10">
+    <div className="relative z-[1] w-full flex flex-col items-center gap-6 pt-6">
       <GlassTitle
         as="h1"
         text={NAME}
@@ -126,7 +134,7 @@ export default function AboutSheet({
               <motion.dl {...rise(2)} className="grid grid-cols-[86px_1fr] md:grid-cols-[104px_1fr] gap-x-4" style={{ borderTop: "1px solid var(--hair)" }}>
                 {SPEC.filter(([, v]) => v).map(([k, v]) => (
                   <div key={k} className="contents">
-                    <dt className="mono py-2.5" style={{ fontSize: 11, letterSpacing: "0.14em", color: "var(--ink-3)", borderBottom: "1px solid var(--hair)" }}>
+                    <dt className="mono py-2.5" style={{ fontSize: 11, letterSpacing: "0.14em", color: "var(--ink-2)", borderBottom: "1px solid var(--hair)" }}>
                       {k.toUpperCase()}
                     </dt>
                     <dd className="py-2 m-0 font-[family-name:var(--font-elevated)]" style={{ fontSize: "clamp(0.92rem, 1.2vw, 1.05rem)", fontWeight: 500, color: "var(--ink)", borderBottom: "1px solid var(--hair)" }}>

@@ -177,6 +177,51 @@ function ResumeProjectCard({ project }: { project: Project }) {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+/** Where to find me: under the title and again at the end. */
+function ContactRow({ isDark }: { isDark: boolean }) {
+  return (
+    <div className="sheet-text flex items-center">
+      {[
+        { label: "LinkedIn", href: LINKS.linkedin },
+        { label: "GitHub", href: LINKS.github },
+        { label: "Email", href: LINKS.email },
+      ].map((item, i, arr) => (
+        <span key={item.label} className="flex items-center">
+          <a
+            href={item.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:opacity-70 transition-opacity"
+            style={{ fontSize: "clamp(1rem, 1.6vw, 1.3rem)", fontWeight: 600 }}
+          >
+            <span
+              className="bg-clip-text text-transparent"
+              style={{
+                WebkitBackgroundClip: "text",
+                backgroundImage: "var(--title-fill)",
+              }}
+            >
+              {item.label}
+            </span>
+          </a>
+          {i < arr.length - 1 && (
+            <span
+              className="mx-5 inline-block"
+              style={{
+                width: 1,
+                height: "1em",
+                background: isDark
+                  ? "linear-gradient(180deg, transparent, rgba(180,200,255,0.3), transparent)"
+                  : "linear-gradient(180deg, transparent, rgba(100,115,145,0.25), transparent)",
+              }}
+            />
+          )}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export default function ResumeClient() {
   const isDark = useIsDark();
 
@@ -208,46 +253,7 @@ export default function ResumeClient() {
           </span>
         </span>
 
-        {/* Contact links */}
-        <div className="sheet-text flex items-center">
-          {[
-            { label: "LinkedIn", href: LINKS.linkedin },
-            { label: "GitHub", href: LINKS.github },
-            { label: "Email", href: LINKS.email },
-          ].map((item, i, arr) => (
-            <span key={item.label} className="flex items-center">
-              <a
-                href={item.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:opacity-70 transition-opacity"
-                style={{ fontSize: "clamp(1rem, 1.6vw, 1.3rem)", fontWeight: 600 }}
-              >
-                <span
-                  className="bg-clip-text text-transparent"
-                  style={{
-                    WebkitBackgroundClip: "text",
-                    backgroundImage: "var(--title-fill)",
-                  }}
-                >
-                  {item.label}
-                </span>
-              </a>
-              {i < arr.length - 1 && (
-                <span
-                  className="mx-5 inline-block"
-                  style={{
-                    width: 1,
-                    height: "1em",
-                    background: isDark
-                      ? "linear-gradient(180deg, transparent, rgba(180,200,255,0.3), transparent)"
-                      : "linear-gradient(180deg, transparent, rgba(100,115,145,0.25), transparent)",
-                  }}
-                />
-              )}
-            </span>
-          ))}
-        </div>
+        <ContactRow isDark={isDark} />
       </motion.div>
 
       {/* ── Experience ── */}
@@ -286,7 +292,9 @@ export default function ResumeClient() {
         <EducationCard {...EDUCATION} />
       </div>
 
-      <div style={{ height: 60 }} />
+      <div data-furniture className="flex justify-center pb-10">
+        <ContactRow isDark={isDark} />
+      </div>
     </div>
   );
 }
