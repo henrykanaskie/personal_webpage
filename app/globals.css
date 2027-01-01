@@ -184,7 +184,7 @@ body {
   top: 0.0185em;
   width: var(--w);
   height: 1.16em;
-  background: url(/titles/cards-light.webp) var(--x) var(--y) / 16.0em 20.7188em no-repeat;
+  background: url(/titles/cards-light.webp) var(--x) var(--y) / 16.0em 24.375em no-repeat;
   pointer-events: none;
 }
 .dark .liquid-word::before {
@@ -483,13 +483,18 @@ body {
 html.paper-glass .glass-back {
   --glass-blur: 0px;
 }
+html.paper-glass .glass-live > .glass-back {
+  background: var(--card-fill);
+}
 /* while a drawing behind the card is still the DOM's SVG (drawing itself),
    only the browser can frost it (DotField) */
 html.paper-glass .glass-blur > .glass-back {
   --glass-blur: 1.6px;
 }
 .glass-live > .glass-back {
-  background: var(--card-fill);
+  /* until DotField paints its frost (or if it never can), nearly the plain
+     sheet: the browser's blur alone would leave dots behind the words */
+  background: color-mix(in srgb, var(--frost-sheet) 90%, transparent);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.25) brightness(var(--bubble-lift));
   backdrop-filter: blur(var(--glass-blur)) saturate(1.25) brightness(var(--bubble-lift));
   transition:
@@ -523,10 +528,7 @@ html.paper-gl .glass-gl:not(.glass-blur) > .glass-back {
   z-index: 0;
   border-radius: inherit;
   pointer-events: none;
-  background:
-    radial-gradient(circle, var(--frost-dot-0) 0, var(--frost-dot-1) 1.6px, var(--frost-dot-2) 3.2px, transparent 4.8px)
-      var(--frost-x, 0px) var(--frost-y, 0px) / var(--dot-gap) var(--dot-gap),
-    var(--frost-sheet);
+  background: var(--frost-sheet);
 }
 .glass-panel[data-liquid].glass-live::before {
   opacity: 0;
@@ -710,16 +712,15 @@ html:not(.lens) .glass-bubble::before {
 /* The theme assembly (lib/themeTransition.ts): the old page is held as a
    snapshot and the new one shows through plates sliding into place. No
    crossfade: the snapshot stays opaque until the plates have covered it. The
-   HUD (seams, sparks, reticle) is its own live group above both. Without the
-   paint worklet, the mask is a per-frame stylesheet the script writes. */
+   HUD (seams, sparks, reticle) is its own live group above both. */
 html.vt-assembly::view-transition-old(root),
 html.vt-assembly::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-html.vt-paint::view-transition-new(root) {
-  -webkit-mask-image: paint(assembly);
-  mask-image: paint(assembly);
+/* closed until the first clip is set, or the new page flashes whole */
+html.vt-assembly::view-transition-new(root) {
+  clip-path: path("M0 0z");
 }
 html.vt-assembly::view-transition-group(vt-hud),
 html.vt-assembly::view-transition-new(vt-hud) {
@@ -736,4 +737,131 @@ html.vt-assembly::view-transition-new(vt-hud) {
 .photo-split-link:focus-visible {
   color: var(--photo-ink) !important;
   text-decoration: underline !important;
+}
+
+/* Text set straight on the dot grid, not on a card: a soft pool of plain paper
+   behind it, so no dot runs through a letter. */
+.sheet-text {
+  position: relative;
+  isolation: isolate;
+}
+.sheet-text::before {
+  content: "";
+  position: absolute;
+  inset: -0.35em -0.6em;
+  z-index: -1;
+  border-radius: 1em;
+  background: var(--paper);
+  filter: blur(14px);
+  pointer-events: none;
+}
+
+/* On paper: the words, in black, with none of the sheet's furniture. */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  .dot-field-wrap,
+  body header:not(article header),
+  [data-furniture] {
+    display: none !important;
+  }
+  main,
+  main * {
+    color: #000 !important;
+    -webkit-text-fill-color: #000 !important;
+    text-shadow: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .liquid-title::before,
+  .liquid-word::before,
+  .glass-panel::before,
+  .glass-back,
+  .ring-mask,
+  .metal-surface::before,
+  .metal-surface::after {
+    display: none !important;
+  }
+  .glass-panel {
+    break-inside: avoid;
+    border: 1px solid #bbb;
+    box-shadow: none !important;
+  }
+  .more-projects::details-content {
+    content-visibility: visible;
+  }
+  .more-projects > summary {
+    display: none;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}
+
+/* The flight's opening title, where the fly-in begins (INTRO_Z + FLY_IN in
+   DepthWorld.tsx): in the page from the first paint, before the camera runs. */
+.flight-intro {
+  text-align: center;
+  transform: translate(-50%, -50%) translate3d(0, 22vh, -2060px);
+}
+@media (min-width: 768px) {
+  .flight-intro {
+    text-align: left;
+    transform: translate(-50%, -50%) translate3d(-20vw, 24vh, -2060px);
+  }
+}
+
+/* All photos on one page: each row fills the width, every frame at one height */
+.photo-ink {
+  color: rgb(30, 27, 25);
+}
+.dark .photo-ink {
+  color: rgb(236, 233, 228);
+}
+.photo-rows {
+  --row: clamp(120px, 22vw, 260px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.photo-rows::after {
+  content: "";
+  flex-grow: 100;
+}
+.photo-rows button {
+  position: relative;
+  flex: var(--a) 1 calc(var(--a) * var(--row));
+  max-width: calc(var(--a) * var(--row) * 1.6);
+  aspect-ratio: var(--a);
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* The projects behind "Show more projects" (app/cs/CSClient.tsx) */
+.more-projects > summary {
+  display: block;
+  list-style: none;
+}
+.more-projects > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The home page's two halves (app/HomeClient.tsx) */
+.home-split {
+  --photo-title: 15vw;
+  --cs-title: min(16.5vw, 11vh);
+  --split-way: to right;
+}
+@media (min-width: 768px) {
+  .home-split {
+    --photo-title: clamp(2.8rem, min(7.2vw, 20vh), 12rem);
+    --cs-title: clamp(3rem, min(8.2vw, 21vh), 14rem);
+    --split-way: to bottom;
+  }
 }

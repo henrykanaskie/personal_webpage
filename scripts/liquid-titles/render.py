@@ -6,7 +6,7 @@ as mirror metal: blacker for the light sheet, brighter for the dark one. A title
 not in TITLES falls back to the CSS chrome (.metal-text).
 
 Card titles wrap, so they're rendered a word at a time (every word of the titles
-in app/cs/content.ts and lib/site.ts, and the parts list's) and packed into one sheet per theme.
+in lib/projects.ts and lib/profile.ts) and packed into one sheet per theme.
 They're small: they get a calmer skin and a plainer room, one band and one light.
 
     pip install bpy opencv-python-headless pillow scipy pyamg fonttools brotli
@@ -176,8 +176,8 @@ for text in TITLES:
     for t in ('light','dark'): save(f"{slug}-{t}.webp",shot(h,sol,E,dark=t=='dark'))
     meta["titles"][text]={"slug":slug,"width":round(W/E,3)}; print('DONE',text,flush=True)
 if not only or 'cards' in only:
-    E,PPE,SIZE=300,96,.86; src=''.join((ROOT/f).read_text() for f in ('app/cs/content.ts','lib/site.ts'))
-    names=re.findall(r'\b(?:title|school): "(.+?)"',src)+["Everything I've built"]
+    E,PPE,SIZE=300,96,.86; src=''.join((ROOT/f).read_text() for f in ('lib/projects.ts','lib/profile.ts'))
+    names=re.findall(r'\b(?:title|school): "(.+?)"',src)
     words=sorted({w for n in names for w in n.split()}); cut={}
     M,UP,TALL=.12,.80,1.16                                  # margin a side, room above the baseline, height: em
     for w in words:

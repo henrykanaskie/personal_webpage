@@ -60,8 +60,8 @@ export default function GlassTitle({
   return (
     <motion.div
       ref={ref}
-      initial={disableEntrance ? false : { opacity: 0, y: 20 }}
-      animate={disableEntrance || isInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
+      initial={disableEntrance ? false : { opacity: 1, y: 20 }}
+      animate={disableEntrance || isInView ? { opacity: 1, y: 0 } : { opacity: 1, y: 20 }}
       exit={{ opacity: 0, transition: { duration: 0.3, ease: "easeIn" } }}
       transition={{ duration: 1.2, ease: "easeInOut" }}
       style={{ willChange: "transform, opacity" }}
@@ -83,7 +83,7 @@ export default function GlassTitle({
       <Tag
         className="relative font-[family-name:var(--font-elevated)] font-extrabold tracking-tight leading-none"
         style={{
-          fontSize: fontSize ?? "clamp(4rem, 11vw, 10rem)",
+          fontSize: fontSize ?? "clamp(min(4rem, 16vw), 11vw, 10rem)",
           letterSpacing: "-0.02em",
           zIndex: 1,
           whiteSpace: noWrap ? "nowrap" : "pre-line",
