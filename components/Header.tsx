@@ -207,8 +207,14 @@ export default function Header() {
       }
       lastScrollY.current = currentY;
     };
+    // (and while the keyboard is in it, however far down the page)
+    const onFocus = (e: FocusEvent) => (e.target as Element).closest?.("header") && setVisible(true);
+    document.addEventListener("focusin", onFocus);
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      document.removeEventListener("focusin", onFocus);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   // The visitor's own choice, else the system theme (the boot script in app/layout.tsx applied it before paint)

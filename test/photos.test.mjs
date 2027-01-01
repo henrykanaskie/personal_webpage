@@ -22,3 +22,11 @@ test("no published photo carries a serial number", () => {
     assert.equal(blankSerials(readFileSync(new URL(encodeURI(file), ROOT))), false, `${file}: run npm run optimize-photos`);
   }
 });
+
+test("every photo is described", () => {
+  const captions = JSON.parse(readFileSync(new URL("../app/photography/captions.json", import.meta.url), "utf8"));
+  const missing = [];
+  for (const { dir } of SECTION_META.filter((c) => existsSync(new URL(`${c.dir}/`, ROOT))))
+    for (const file of readdirSync(new URL(`${dir}/`, ROOT))) if (/\.(jpe?g|png|webp)$/i.test(file) && !captions[`${dir}/${file}`]?.alt?.trim()) missing.push(`${dir}/${file}`);
+  assert.deepEqual(missing, [], "describe these in app/photography/captions.json");
+});

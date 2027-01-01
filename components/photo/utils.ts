@@ -1,8 +1,11 @@
 import { getImageProps } from "next/image";
-import type { PhotoEntry, PhotoExif } from "@/app/photography/data";
+import type { PhotoEntry, PhotoExif, Section } from "@/app/photography/data";
 import { photo as photoTokens } from "@/lib/tokens";
 
 export const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+/** How big a photo is in a chapter's grid, so the browser asks for the same file in the lightbox too. */
+export const GRID_SIZES = "(min-width: 1280px) 30vw, (min-width: 768px) 40vw, 50vw";
 
 /** Small uppercase monospace labels, the photography side's captions and rails. */
 export const MONO: React.CSSProperties = {
@@ -10,6 +13,16 @@ export const MONO: React.CSSProperties = {
   letterSpacing: "0.22em",
   textTransform: "uppercase",
 };
+
+/** The chapters with a photo that's in two of them kept in the first only. */
+export function withoutRepeats(sections: Section[]): Section[] {
+  const seen = new Set<string>();
+  const isNew = ({ src }: PhotoEntry) => {
+    const file = src.slice(src.lastIndexOf("/"));
+    return !seen.has(file) && !!seen.add(file);
+  };
+  return sections.map((s) => ({ ...s, photos: s.photos.filter(isNew) }));
+}
 
 /** Width / height as a number, from the snapped "w/h" ratio string. */
 export function aspect(photo: PhotoEntry): number {
@@ -82,10 +95,12 @@ export function cameraName(exif: PhotoExif): string | undefined {
   return CAMERA_NAMES[exif.camera] ?? exif.camera;
 }
 
+/** From 0.3 s a camera counts in tenths, not fractions: 0.6 s as a fraction rounded to 1/2. */
+const slow = (s: number) => s >= 0.3;
+
 export function formatShutter(s?: number): string | undefined {
   if (!s) return undefined;
-  if (s >= 1) return `${Number(s.toFixed(1))}″`;
-  return `1/${Math.round(1 / s)}`;
+  return slow(s) ? `${Number(s.toFixed(1))}″` : `1/${Math.round(1 / s)}`;
 }
 
 export function formatAperture(f?: number): string | undefined {
@@ -99,7 +114,7 @@ export function formatFocal(mm?: number): string | undefined {
 /** How a photo was taken, in one line, from what its file records: "20 s, f/2.8, ISO 400, 26 mm". */
 export function exposureLine({ shutter, aperture, iso, focal }: PhotoExif): string | undefined {
   const parts = [
-    shutter && (shutter >= 1 ? `${Number(shutter.toFixed(1))} s` : `1/${Math.round(1 / shutter)} s`),
+    shutter && (slow(shutter) ? `${Number(shutter.toFixed(1))} s` : `1/${Math.round(1 / shutter)} s`),
     aperture && `f/${Number(aperture.toFixed(1))}`,
     iso && `ISO ${iso}`,
     focal && `${Math.round(focal)} mm`,

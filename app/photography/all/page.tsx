@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { buildSections } from "../getPhotos";
+import { withoutRepeats } from "@/components/photo/utils";
 import AllPhotosClient from "./AllPhotosClient";
 
 export const metadata: Metadata = {
@@ -10,6 +11,6 @@ export const metadata: Metadata = {
 export const dynamic = "force-static";
 
 export default async function AllPhotosPage() {
-  const sections = (await buildSections()).filter((s) => s.photos.length > 0);
+  const sections = withoutRepeats(await buildSections()).filter((s) => s.photos.length > 0);
   return <AllPhotosClient sections={sections} />;
 }

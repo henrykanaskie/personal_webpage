@@ -18,37 +18,14 @@ export interface ChapterLink {
   cover: PhotoEntry;
 }
 
-/**
- * Distribute photos into masonry columns, alternating portrait and landscape
- * frames so no column ends up all tall prints, then read them back row by row
- * so keyboard and lightbox order follow what the eye sees.
- */
+/** Photos in their chosen order (captions.json), each into the shortest column so far. */
 function layoutColumns(photos: PhotoEntry[], numCols: number) {
-  const portraits = photos.filter((p) => aspect(p) < 1);
-  const landscapes = photos.filter((p) => aspect(p) >= 1);
-  const interleaved: PhotoEntry[] = [];
-  let pi = 0,
-    li = 0,
-    pickPortrait = true;
-  while (pi < portraits.length || li < landscapes.length) {
-    if (pickPortrait && pi < portraits.length) interleaved.push(portraits[pi++]);
-    else if (li < landscapes.length) interleaved.push(landscapes[li++]);
-    else if (pi < portraits.length) interleaved.push(portraits[pi++]);
-    pickPortrait = !pickPortrait;
-  }
-
   const cols: PhotoEntry[][] = Array.from({ length: numCols }, () => []);
   const heights = new Array(numCols).fill(0);
-  for (const photo of interleaved) {
+  for (const photo of photos) {
     const shortest = heights.indexOf(Math.min(...heights));
     cols[shortest].push(photo);
     heights[shortest] += 1 / aspect(photo);
-  }
-
-  const order: PhotoEntry[] = [];
-  const maxRows = Math.max(0, ...cols.map((c) => c.length));
-  for (let row = 0; row < maxRows; row++) {
-    for (const col of cols) if (row < col.length) order.push(col[row]);
   }
 
   // Wider columns for columns that hold wider photos, so rows stay balanced
@@ -57,7 +34,7 @@ function layoutColumns(photos: PhotoEntry[], numCols: number) {
     const mean = col.reduce((acc, p) => acc + aspect(p), 0) / col.length;
     return 0.5 + 0.5 * mean;
   });
-  return { cols, order, flex };
+  return { cols, flex };
 }
 
 export default function CategoryPageClient({ section, next }: { section: Section; next: ChapterLink | null }) {
@@ -110,10 +87,10 @@ export default function CategoryPageClient({ section, next }: { section: Section
     return () => window.removeEventListener("resize", check);
   }, [photos]);
 
-  const { cols, order, flex } = useMemo(() => layoutColumns(photos, numCols), [photos, numCols]);
+  const { cols, flex } = useMemo(() => layoutColumns(photos, numCols), [photos, numCols]);
   const items = useMemo<LightboxItem[]>(
-    () => order.map((photo) => ({ photo, sectionId: section.id, sectionTitle: section.title })),
-    [order, section.id, section.title],
+    () => photos.map((photo) => ({ photo, sectionId: section.id, sectionTitle: section.title })),
+    [photos, section.id, section.title],
   );
 
   const titleSize = chapterTitleSize(section.title);
@@ -192,12 +169,13 @@ export default function CategoryPageClient({ section, next }: { section: Section
             transition={{ duration: 0.8, delay: 0.5 }}
             style={{ marginBottom: "clamp(36px, 6vh, 64px)" }}
           >
-            <div style={{ display: "flex", height: 30, gap: 2 }} onPointerLeave={() => setBarHover(null)}>
-              {order.map((p, i) => (
+            {/* (a shortcut for the pointer; by keyboard the photos below are the same stops) */}
+            <div aria-hidden style={{ display: "flex", height: 30, gap: 2 }} onPointerLeave={() => setBarHover(null)}>
+              {photos.map((p, i) => (
                 <motion.button
                   type="button"
                   key={p.src}
-                  aria-label={`Open frame ${i + 1}`}
+                  tabIndex={-1}
                   data-af=""
                   onPointerEnter={() => setBarHover(i)}
                   onClick={(e) => setOpen({ index: i, origin: e.currentTarget.getBoundingClientRect() })}
@@ -225,7 +203,7 @@ export default function CategoryPageClient({ section, next }: { section: Section
             {cols.map((col, c) => (
               <div key={c} style={{ flex: flex[c], display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
                 {col.map((photo) => {
-                  const i = order.indexOf(photo);
+                  const i = photos.indexOf(photo);
                   return (
                     <DevelopTile
                       key={photo.src}
@@ -269,20 +247,38 @@ export default function CategoryPageClient({ section, next }: { section: Section
           onPointerLeave={() => setNextHover(false)}
           style={{
             display: "block",
-            position: "relative",
             marginTop: "clamp(80px, 14vh, 160px)",
-            height: "clamp(260px, 52vh, 520px)",
-            overflow: "hidden",
+            paddingTop: "clamp(44px, 8vh, 88px)",
+            textAlign: "center",
+            color: t.ink,
             textDecoration: "none",
             borderTop: `1px solid ${t.rule}`,
           }}
         >
+          <span style={{ ...MONO, display: "block", fontSize: 11, color: t.sub }}>Next chapter · {next.num}</span>
+          <span
+            style={{
+              display: "block",
+              marginTop: 14,
+              fontFamily: "var(--font-elevated)",
+              fontWeight: 300,
+              fontSize: `clamp(2.4rem, ${Math.min(12, 110 / next.title.length).toFixed(1)}vw, 10rem)`,
+              letterSpacing: nextHover ? "0.02em" : "-0.03em",
+              transition: "letter-spacing 0.9s cubic-bezier(0.22,1,0.36,1)",
+              lineHeight: 1.1,
+            }}
+          >
+            {next.title} →
+          </span>
+          {/* Its cover, under the words rather than behind them, opening to the full width on hover */}
           <div
             aria-hidden
             style={{
-              position: "absolute",
-              inset: 0,
-              clipPath: nextHover ? "inset(0% 0% 0% 0%)" : "inset(38% 30% 38% 30%)",
+              position: "relative",
+              height: "clamp(150px, 30vh, 320px)",
+              marginTop: "clamp(28px, 5vh, 52px)",
+              overflow: "hidden",
+              clipPath: nextHover ? "inset(0% 0% 0% 0%)" : "inset(0% 30% 0% 30%)",
               transition: "clip-path 1s cubic-bezier(0.22,1,0.36,1)",
               background: next.cover.color,
             }}
@@ -294,39 +290,10 @@ export default function CategoryPageClient({ section, next }: { section: Section
               sizes="100vw"
               style={{
                 objectFit: "cover",
-                transform: nextHover ? "scale(1)" : "scale(1.25)",
-                transition: "transform 1.4s cubic-bezier(0.22,1,0.36,1)",
-                filter: nextHover ? "none" : "grayscale(1) contrast(1.1)",
+                transform: nextHover ? "scale(1)" : "scale(1.1)",
+                transition: "opacity 0.6s ease, transform 1.4s cubic-bezier(0.22,1,0.36,1)",
               }}
             />
-          </div>
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 14,
-              color: "#fff",
-              mixBlendMode: "difference",
-              pointerEvents: "none",
-            }}
-          >
-            <span style={{ ...MONO, fontSize: 11 }}>Next chapter · {next.num}</span>
-            <span
-              style={{
-                fontFamily: "var(--font-elevated)",
-                fontWeight: 300,
-                fontSize: `clamp(2.4rem, ${Math.min(12, 110 / next.title.length).toFixed(1)}vw, 10rem)`,
-                letterSpacing: nextHover ? "0.02em" : "-0.03em",
-                transition: "letter-spacing 0.9s cubic-bezier(0.22,1,0.36,1)",
-                lineHeight: 1,
-              }}
-            >
-              {next.title} →
-            </span>
           </div>
         </Link>
       )}

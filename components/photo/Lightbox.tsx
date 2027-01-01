@@ -11,6 +11,7 @@ import FadeImage from "./FadeImage";
 import {
   MONO,
   EASE_OUT,
+  GRID_SIZES,
   aspect,
   cameraName,
   formatAperture,
@@ -81,7 +82,7 @@ export default function Lightbox({
   origin,
   isDark,
   onIndex,
-  onClose,
+  onClose: close,
 }: {
   items: LightboxItem[];
   index: number;
@@ -94,6 +95,8 @@ export default function Lightbox({
   const item = items[index];
   const { photo } = item;
   const ratio = aspect(photo);
+  const inChapter = items.filter((i) => i.sectionId === item.sectionId);
+  const first = items.indexOf(inChapter[0]);
 
   // Photo details are opt-in: the photo gets the whole stage until the visitor asks for info
   const [panelOpen, setPanelOpen] = useState(false);
@@ -110,6 +113,24 @@ export default function Lightbox({
   useDialogFocus(dialogRef);
   const stripRef = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+
+  // The back button closes the photo, not the page: opening it adds a step to
+  // the history, and every way of closing it takes that step back.
+  const closing = useRef(false);
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  const onClose = useCallback(() => {
+    if (closing.current) return;
+    closing.current = true;
+    window.history.back();
+  }, []);
+  useEffect(() => {
+    const here = window.location.href;
+    if (!window.history.state?.photoOpen) window.history.pushState({ ...window.history.state, photoOpen: true }, "", here);
+    const onPop = () => closeRef.current();
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   // Start at the thumbnail's rect so the first animation grows out of it
   const initialBox = useRef<Box | null>(origin ? toBox(origin) : null);
@@ -238,7 +259,7 @@ export default function Lightbox({
         <motion.div
           key={photo.src}
           initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+          animate={{ opacity: isDark ? 0.26 : 0.4 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.9 }}
           aria-hidden
@@ -249,7 +270,6 @@ export default function Lightbox({
             backgroundSize: "cover",
             backgroundPosition: "center",
             filter: "blur(70px) saturate(1.6)",
-            opacity: isDark ? 0.26 : 0.4,
           }}
         />
       </AnimatePresence>
@@ -303,6 +323,8 @@ export default function Lightbox({
               transition={{ duration: 0.55, ease: EASE_OUT }}
               style={{ position: "absolute", inset: 0, overflow: "hidden" }}
             >
+              {/* The grid's copy, already downloaded, until the full one is in */}
+              <Image src={photo.src} alt="" fill sizes={GRID_SIZES} style={{ objectFit: "cover" }} />
               <FadeImage
                 src={viewSrc(photo.src)}
                 alt={photo.alt ?? `${item.sectionTitle} photograph ${index + 1}`}
@@ -433,7 +455,8 @@ export default function Lightbox({
           </Link>
           <span style={{ width: 18, height: 1, background: t.rule, flexShrink: 0 }} />
           <span style={{ whiteSpace: "nowrap" }}>
-            {pad2(index + 1)} / {pad2(items.length)}
+            {/* counted within the chapter, whichever page it was opened from */}
+            {pad2(index - first + 1)} / {pad2(inChapter.length)}
           </span>
         </div>
         <div style={{ display: "flex", gap: 8, pointerEvents: "auto", flexShrink: 0, marginLeft: 8 }}>

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import FadeImage from "./FadeImage";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
 import type { PhotoEntry } from "@/app/photography/data";
-import { aspect } from "./utils";
+import { GRID_SIZES, aspect, photoTheme } from "./utils";
 
 /**
  * A print in the chapter grid. It sits on its own dominant colour until the
@@ -89,7 +89,7 @@ export default function DevelopTile({
             src={photo.src}
             alt={alt}
             fill
-            sizes="(min-width: 1280px) 30vw, (min-width: 768px) 40vw, 50vw"
+            sizes={GRID_SIZES}
             style={{ objectFit: "cover" }}
             priority={priority}
           />
@@ -110,7 +110,7 @@ export default function DevelopTile({
           }}
         />
       </motion.div>
-      {caption && <p style={{ margin: "8px 0 6px", fontSize: 13, lineHeight: 1.4, opacity: 0.75 }}>{caption}</p>}
+      {caption && <p style={{ margin: "8px 0 6px", fontSize: 13, lineHeight: 1.4, color: photoTheme(isDark).sub }}>{caption}</p>}
     </div>
   );
 }

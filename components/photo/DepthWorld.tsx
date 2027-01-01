@@ -8,7 +8,7 @@ import type { Section } from "@/app/photography/data";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import type { LightboxItem } from "./Lightbox";
 import FadeImage from "./FadeImage";
-import { MONO, aspect, chapterTitleSize, chapterTitleStroke, coverSrc, frameClock, photoTheme, preloadImage, rgbTriplet, smoothing } from "./utils";
+import { MONO, aspect, chapterTitleSize, chapterTitleStroke, coverSrc, frameClock, photoTheme, preloadImage, rgbTriplet, smoothing, withoutRepeats } from "./utils";
 import { divePrint, diveTitle } from "./dive";
 
 const FAR = 5600; // anything further than this is lost in the dark
@@ -406,7 +406,7 @@ export default function DepthWorld({
     };
   }, [planes, stops, depth, reduceMotion, router]);
 
-  const total = sections.reduce((n, s) => n + s.photos.length, 0);
+  const total = withoutRepeats(sections).reduce((n, s) => n + s.photos.length, 0);
   const nearItem = items[near];
   const glow = nearItem ? rgbTriplet(nearItem.photo.palette[1] ?? nearItem.photo.color) : "120,120,160";
   const printBorder = isDark ? "#ebe7e0" : "#fffdf9";
