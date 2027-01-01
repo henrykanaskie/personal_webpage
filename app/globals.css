@@ -838,8 +838,11 @@ html.vt-assembly::view-transition-new(vt-hud) {
     color: #000 !important;
     -webkit-text-fill-color: #000 !important;
     text-shadow: none !important;
-    transform: none !important;
     opacity: 1 !important;
+  }
+  /* (the home page centres its words with a transform) */
+  main *:not(.home-split *) {
+    transform: none !important;
   }
   .liquid-title::before,
   .liquid-word::before,
@@ -888,6 +891,15 @@ html.vt-assembly::view-transition-new(vt-hud) {
     flex: 1;
   }
   /* The flight is a place to move through: on paper its chapters are a list. */
+  .home-split {
+    position: static !important;
+    width: auto !important;
+    height: 9in !important;
+    flex-direction: column !important;
+  }
+  .mini-flight {
+    display: none;
+  }
   [data-depth-world] {
     height: auto !important;
     margin: 0 !important;

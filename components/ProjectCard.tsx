@@ -378,7 +378,7 @@ export default function ProjectCard({
   }, [makingRoom]);
 
   return (
-    <div id={project.id} className="flex flex-col items-center w-full md:w-auto" style={{ scrollMarginTop: 90 }}>
+    <div id={project.id} className="flex flex-col items-center w-full md:w-auto scroll-mt-[50px] md:scroll-mt-[90px]">
       {about.vaporOrigin && <VaporCloud origin={about.vaporOrigin} onComplete={about.handleVaporDone} />}
       {linksBubble.vaporOrigin && <VaporCloud origin={linksBubble.vaporOrigin} onComplete={linksBubble.handleVaporDone} />}
 
