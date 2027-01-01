@@ -52,7 +52,7 @@ export default function AllPhotosClient({ sections }: { sections: Section[] }) {
                   onClick={(e) => setOpen({ index: i, origin: e.currentTarget.getBoundingClientRect() })}
                   style={{ ["--a" as string]: aspect(photo), background: photo.color }}
                 >
-                  <Image src={photo.src} alt="" fill sizes="(min-width: 768px) 28vw, 60vw" style={{ objectFit: "cover" }} priority={i < 2} />
+                  <Image src={photo.src} alt="" fill sizes="(min-width: 768px) 28vw, 50vw" style={{ objectFit: "cover" }} priority={i < 2} fetchPriority={i < 10 ? "high" : "low"} />
                 </button>
               );
             })}
