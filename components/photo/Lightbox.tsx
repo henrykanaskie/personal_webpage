@@ -208,9 +208,11 @@ export default function Lightbox({
   }, [index]);
 
   const copy = (hex: string) => {
-    navigator.clipboard?.writeText(hex).catch(() => {});
-    setCopied(hex);
-    setTimeout(() => setCopied((c) => (c === hex ? null : c)), 1200);
+    const say = () => {
+      setCopied(hex);
+      setTimeout(() => setCopied((c) => (c === hex ? null : c)), 1200);
+    };
+    navigator.clipboard?.writeText(hex).then(say, () => {}); // nothing said if the browser refused
   };
 
   const glow = rgbTriplet(photo.palette[1] ?? photo.color);
