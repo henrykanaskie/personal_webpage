@@ -159,25 +159,10 @@ export default function Header() {
       setActiveSection(null);
       return;
     }
-    let rafId: number | null = null;
-    const handleScroll = () => {
-      if (rafId !== null) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = null;
-        let current: CsSection = CS_SECTIONS[0];
-        for (const id of CS_SECTIONS) {
-          const el = document.getElementById(id);
-          if (el && el.getBoundingClientRect().top <= 100) current = id;
-        }
-        setActiveSection(current);
-      });
-    };
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      if (rafId !== null) cancelAnimationFrame(rafId);
-    };
+    // The page works it out, so the header and the index down its side never disagree
+    const onSection = (e: Event) => setActiveSection((e as CustomEvent<CsSection>).detail);
+    window.addEventListener("csSection", onSection);
+    return () => window.removeEventListener("csSection", onSection);
   }, [isCSPage]);
 
   // Hide the nav while a photo lightbox is open, and the CS nav links while a
@@ -247,14 +232,15 @@ export default function Header() {
   // which starts from the toggle that was pressed.
   const toggleDarkMode = (e: React.MouseEvent<HTMLElement>) => {
     const newDark = !isDark;
-    rememberTheme(newDark);
     const r = e.currentTarget.getBoundingClientRect();
     runThemeTransition({
       x: r.left + r.width / 2,
       y: r.top + r.height / 2,
       toDark: newDark,
       photoSide: !!isPhotoSide,
+      // remembered only if it happens: a second press during a switch is ignored
       apply: () => {
+        rememberTheme(newDark);
         setIsDark(newDark);
         document.documentElement.classList.toggle("dark", newDark);
       },
