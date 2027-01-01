@@ -297,7 +297,7 @@ export function BubbleLayer({ children }: { children: React.ReactNode }) {
         left: 0,
         right: 0,
         bottom: 0,
-        zIndex: 9999999,
+        zIndex: 30, // over the cards around it, under the header and pop-ups
         pointerEvents: "none",
         overflow: "visible",
       }}
@@ -404,7 +404,7 @@ export function InfoBubble({
           cursor: "pointer",
           pointerEvents: "auto",
           transformOrigin: showBelow ? "center top" : isRight ? "left center" : "right center",
-          zIndex: 9999999,
+          zIndex: 30, // over the cards around it, under the header and pop-ups
           willChange: "auto",
           opacity: bud.glass,
           ...lens.style,
