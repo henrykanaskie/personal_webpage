@@ -59,7 +59,7 @@ export const PROJECTS: Project[] = [
     drawing: "trashBot",
     picture: "/projects/trashbot.webp",
     pictureAlt: "Render of a white Franka robot arm reaching for a plastic bottle held out by a person, with trash and recycling bins beside it.",
-    pictureNote: "3D render of the planned handover",
+    pictureNote: "3D render",
   },
   {
     id: "gpt-from-scratch",
