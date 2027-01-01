@@ -201,10 +201,8 @@ const DISMISS_STYLE: React.CSSProperties = { margin: "8px 0 0", fontSize: 12, po
 
 const DescriptionBubbleContent = memo(function DescriptionBubbleContent({
   project,
-  isMobile,
 }: {
   project: Project;
-  isMobile: boolean | null;
 }) {
   return (
     <div style={{ position: "relative", zIndex: 1, textAlign: "center" }}>
@@ -224,7 +222,7 @@ const DescriptionBubbleContent = memo(function DescriptionBubbleContent({
           {text}
         </p>
       ))}
-      <DismissHint isMobile={isMobile} style={DISMISS_STYLE} />
+      <DismissHint style={DISMISS_STYLE} />
     </div>
   );
 });
@@ -247,10 +245,8 @@ function BubbleLink({ url, label, about }: { url: string; label: string; about: 
 
 const LinksBubbleContent = memo(function LinksBubbleContent({
   project,
-  isMobile,
 }: {
   project: Project;
-  isMobile: boolean | null;
 }) {
   return (
     <div style={{ position: "relative", zIndex: 1, textAlign: "center" }}>
@@ -268,7 +264,7 @@ const LinksBubbleContent = memo(function LinksBubbleContent({
         {project.repo && <BubbleLink url={project.repo} label="GitHub" about={project.title} />}
         {project.site && <BubbleLink url={project.site} label="Live Site" about={project.title} />}
       </div>
-      <DismissHint isMobile={isMobile} style={DISMISS_STYLE} />
+      <DismissHint style={DISMISS_STYLE} />
     </div>
   );
 });
@@ -316,6 +312,7 @@ export default function ProjectCard({
     else if (linksBubble.isBubbleOpen && !about.isBubbleOpen) firstOpenedRef.current = "links";
   }, [about.isBubbleOpen, linksBubble.isBubbleOpen]);
 
+  const linksToggle = useRef<HTMLButtonElement>(null);
   const anyBubbleOpen = about.isBubbleOpen || linksBubble.isBubbleOpen;
   // Escape puts them away (a pop-up over the page takes Escape first)
   const { requestPop: popAbout, isBubbleOpen: aboutOpen } = about;
@@ -326,6 +323,8 @@ export default function ProjectCard({
       if (e.key !== "Escape" || document.querySelector('[role="dialog"]')) return;
       if (aboutOpen) popAbout();
       if (linksOpen) popLinks();
+      // the link that had focus goes with its bubble
+      if (linksOpen && boxRef.current?.contains(document.activeElement) && document.activeElement?.tagName === "A") linksToggle.current?.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -461,8 +460,14 @@ export default function ProjectCard({
             <button aria-label={`${about.isBubbleOpen ? "Close: " : ""}About ${title}`} aria-expanded={about.isBubbleOpen} onClick={about.isBubbleOpen ? about.requestPop : about.openBubble} className={`${spill("short", seed)} ${toggleClass}`}>
               <span className="relative z-10">{about.isBubbleOpen ? "Close" : "About"}</span>
             </button>
-            {(project.repo || project.site) && (
-              <button aria-label={`${linksBubble.isBubbleOpen ? "Close: " : ""}Links for ${title}`} aria-expanded={linksBubble.isBubbleOpen} onClick={linksBubble.isBubbleOpen ? linksBubble.requestPop : linksBubble.openBubble} className={`${spill("short", seed + 1)} ${toggleClass}`}>
+            {/* one place to go: straight there */}
+            {project.repo && !project.site && (
+              <a href={project.repo} target="_blank" rel="noopener noreferrer" aria-label={`GitHub: ${title}`} className={`${spill("short", seed + 1)} ${toggleClass}`}>
+                <span className="relative z-10">GitHub</span>
+              </a>
+            )}
+            {project.site && (
+              <button ref={linksToggle} aria-label={`${linksBubble.isBubbleOpen ? "Close: " : ""}Links for ${title}`} aria-expanded={linksBubble.isBubbleOpen} onClick={linksBubble.isBubbleOpen ? linksBubble.requestPop : linksBubble.openBubble} className={`${spill("short", seed + 1)} ${toggleClass}`}>
                 <span className="relative z-10">{linksBubble.isBubbleOpen ? "Close" : "Links"}</span>
               </button>
             )}
@@ -487,7 +492,7 @@ export default function ProjectCard({
                 desktopYOffset={aboutShift}
                 onHeightChange={onAboutHeight}
               >
-                <DescriptionBubbleContent project={project} isMobile={isMobile} />
+                <DescriptionBubbleContent project={project} />
               </BubbleShell>
             )}
           </AnimatePresence>
@@ -504,7 +509,7 @@ export default function ProjectCard({
                 mobileYOffset={bothBubblesOpen ? stackedOffset : 0}
                 onHeightChange={onLinksHeight}
               >
-                <LinksBubbleContent project={project} isMobile={isMobile} />
+                <LinksBubbleContent project={project} />
               </BubbleShell>
             )}
           </AnimatePresence>
@@ -555,7 +560,7 @@ function Thumbnail({ project }: { project: Project }) {
       {/* specular sheen, matching the glass surfaces around it */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-70 bg-[linear-gradient(180deg,rgba(255,255,255,0.28)_0%,rgba(255,255,255,0)_42%,rgba(20,30,60,0.10)_100%)] dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0)_38%,rgba(6,8,14,0.22)_100%)]"
+        className="picture-sheen pointer-events-none absolute inset-0 opacity-70 bg-[linear-gradient(180deg,rgba(255,255,255,0.28)_0%,rgba(255,255,255,0)_42%,rgba(20,30,60,0.10)_100%)] dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0)_38%,rgba(6,8,14,0.22)_100%)]"
       />
       {project.pictureNote && (
         <span className="absolute left-2 top-2 rounded-md bg-black/70 px-2 py-0.5 text-[12px] leading-[1.5] text-white">{project.pictureNote}</span>

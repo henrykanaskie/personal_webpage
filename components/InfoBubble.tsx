@@ -506,7 +506,7 @@ export function InfoBubble({
           {divider("7px 12px")}
           <BubbleFact label="Location" value={extraInfo.location} />
 
-          <DismissHint isMobile={isMobile} style={{ margin: "7px 0 0", fontSize: 12 }} />
+          <DismissHint style={{ margin: "7px 0 0", fontSize: 12 }} />
         </motion.div>
       </motion.div>
     </>
@@ -533,10 +533,11 @@ function BubbleFact({ label, value }: { label: string; value: string }) {
 }
 
 /** "tap to dismiss" / "click to dismiss", faint, at the foot of a bubble. */
-export function DismissHint({ isMobile, style }: { isMobile: boolean | null; style: React.CSSProperties }) {
+export function DismissHint({ style }: { style: React.CSSProperties }) {
   return (
     <p style={{ ...style, opacity: 0.4 }} className="text-black dark:text-white">
-      {isMobile ? "tap to dismiss" : "click to dismiss"}
+      <span className="hidden [@media(hover:hover)]:inline">click to dismiss</span>
+      <span className="[@media(hover:hover)]:hidden">tap to dismiss</span>
     </p>
   );
 }

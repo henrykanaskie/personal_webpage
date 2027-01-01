@@ -12,14 +12,14 @@ export const ABOUT =
 // its far side. Here: only how each role is drawn.
 
 const LOOKS: Record<string, { industry: string } & Pick<InfoBoxProps, "svgDrawing" | "svgSize" | "svgDrawDuration" | "svgRotate" | "svgOffset">> = {
-  "plasma-lab": { industry: "Aerospace Research", svgDrawing: "thruster", svgDrawDuration: 6, svgSize: 75, svgRotate: -45, svgOffset: { x: 5, y: 50 } },
+  "plasma-lab": { industry: "Aerospace Research", svgDrawing: "thruster", svgDrawDuration: 6, svgSize: 64, svgRotate: -45, svgOffset: { x: -150, y: -70 } },
   daimler: { industry: "Commercial Vehicles", svgDrawing: "daimler", svgSize: 70, svgDrawDuration: 5, svgOffset: { x: -50, y: -30 } },
   dzyne: { industry: "Defense Technology", svgDrawing: "drones", svgSize: 60, svgDrawDuration: 3 },
   "clark-group": { industry: "Electrical Engineering Research", svgDrawing: "fpga", svgSize: 65, svgOffset: { x: -45, y: 10 }, svgDrawDuration: 4 },
 };
 
 export const EXPERIENCE: InfoBoxProps[] = ROLES.map((role, i) => {
-  const { industry, ...look } = LOOKS[role.id];
+  const { industry, ...look } = LOOKS[role.id] ?? { industry: role.area, svgDrawing: "cpu" };
   return {
     side: i % 2 ? "right" : "left",
     title: role.title,
