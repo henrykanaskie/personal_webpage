@@ -42,7 +42,7 @@ test("the contact form checks its fields, then sends", async ({ page }) => {
     return route.fulfill({ json: { success: true } });
   });
   await page.goto("/cs");
-  await page.getByRole("button", { name: "Email" }).click();
+  await page.getByRole("button", { name: "Email" }).first().click();
   const form = page.getByRole("dialog", { name: "Send a message" });
   await form.getByRole("button", { name: "Send" }).click();
   await expect(form.getByText("Name is required", { exact: true })).toBeVisible();
@@ -55,7 +55,7 @@ test("the contact form checks its fields, then sends", async ({ page }) => {
 
 test("the resume opens over the page and Escape closes it", async ({ page }) => {
   await page.goto("/cs");
-  await page.getByRole("button", { name: "Resume", exact: true }).click();
+  await page.getByRole("button", { name: "Resume", exact: true }).first().click();
   const resume = page.getByRole("dialog", { name: "Resume" });
   await expect(resume.getByRole("link", { name: "Download PDF" })).toHaveAttribute("href", /\.pdf$/);
   await page.keyboard.press("Escape");
@@ -66,12 +66,34 @@ test("the gallery's menu opens a chapter, and a photo opens and closes", async (
   await page.goto("/photography");
   await page.getByRole("link", { name: "Astro", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Astrophotography" })).toBeVisible();
-  await page.getByRole("button", { name: /^Open (?!frame)/ }).first().click();
+  const photo = page.getByRole("button", { name: /^Open / }).first();
+  await photo.click();
   const box = page.getByRole("dialog");
   await expect(box).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Escape");
   await expect(box).toHaveCount(0);
+  // the back button closes a photo too, and only then leaves the chapter
+  await photo.click();
+  await expect(box).toBeVisible();
+  await page.goBack();
+  await expect(box).toHaveCount(0);
+  await expect(page).toHaveURL("/photography/astrophotography");
+  await page.goBack();
+  await expect(page).toHaveURL("/photography");
+});
+
+test("the keyboard never lands on a menu that's out of sight", async ({ page }) => {
+  for (const path of ["/photography/all", "/cs"]) {
+    await page.goto(path);
+    await page.waitForTimeout(1500);
+    await page.mouse.wheel(0, 2500);
+    await page.waitForTimeout(800);
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Tab");
+    await page.waitForTimeout(600);
+    const top = await page.evaluate(() => document.activeElement!.getBoundingClientRect().top);
+    expect(top, path).toBeGreaterThanOrEqual(0);
+  }
 });
 
 for (const [what, answer, says] of [
@@ -82,13 +104,13 @@ for (const [what, answer, says] of [
   test(`a message survives ${what}, with email as the way round`, async ({ page }) => {
     await page.route("**/api/contact", (route) => (answer ? route.fulfill(answer) : route.abort()));
     await page.goto("/cs");
-    await page.getByRole("button", { name: "Email" }).click();
+    await page.getByRole("button", { name: "Email" }).first().click();
     const form = await fillMessage(page);
     await form.getByRole("button", { name: "Send" }).click();
     await expect(form.getByText(says).first()).toBeVisible();
     await expect(form.locator("#message-message")).toHaveValue(message.message);
     await expect(form.locator('a[href^="mailto:"]')).toHaveAttribute("href", /body=A%20test/);
     await page.reload();
-    await page.getByRole("button", { name: "Email" }).click();
+    await page.getByRole("button", { name: "Email" }).first().click();
     await expect(form.locator("#message-message")).toHaveValue(message.message);
   });

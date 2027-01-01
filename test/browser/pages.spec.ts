@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { LEAD, PROJECTS } from "../../lib/projects";
 import { HEADLINE } from "../../lib/profile";
 
-const PAGES = ["/", "/cs", "/resume", "/photography", "/photography/all", "/photography/about", "/photography/astro"];
+const PAGES = ["/", "/cs", "/resume", "/photography", "/photography/all", "/photography/about", "/photography/astrophotography"];
 
 test("the first projects are on the page, the rest behind a button, and a link opens the right one", async ({ page }) => {
   await page.goto("/cs");
@@ -27,13 +27,16 @@ test("the first projects are on the page, the rest behind a button, and a link o
 
 test("a card's bubbles say more and link out", async ({ page }) => {
   await page.goto("/cs#capacitor-matching");
-  const [first, robot] = PROJECTS;
+  const first = PROJECTS.slice(0, LEAD).find((p) => p.repo)!;
+  const robot = PROJECTS.slice(0, LEAD).find((p) => !p.repo)!;
   await page.getByRole("button", { name: `About ${first.title}` }).click();
   await expect(page.getByText(first.about)).toBeVisible();
   await page.getByRole("button", { name: `Links for ${first.title}` }).click();
   await expect(page.getByRole("link", { name: `GitHub: ${first.title}` })).toHaveAttribute("href", first.repo!);
   await page.getByRole("button", { name: `About ${robot.title}` }).click();
   await expect(page.getByText("The code is private.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByText("The code is private.")).toBeHidden();
 });
 
 test("cards side by side line up", async ({ page }) => {
@@ -51,6 +54,34 @@ test("cards side by side line up", async ({ page }) => {
     expect(Math.abs(at[0].pic - at[1].pic), `pictures of ${pair.map((p) => p.id)}`).toBeLessThanOrEqual(1);
     expect(Math.abs(at[0].button - at[1].button), `buttons of ${pair.map((p) => p.id)}`).toBeLessThanOrEqual(6);
   }
+});
+
+test("opening a card's bubble leaves the card beside it alone", async ({ page }) => {
+  await page.goto("/cs#capacitor-matching");
+  await page.waitForTimeout(1500);
+  const beside = page.locator("#trashbot [data-card]");
+  const before = (await beside.boundingBox())!.height;
+  await page.getByRole("button", { name: "About Capacitor Matching" }).click();
+  await page.waitForTimeout(1500);
+  expect(Math.abs((await beside.boundingBox())!.height - before)).toBeLessThan(2);
+});
+
+test("cards that are put away leave nothing on the page", async ({ page }) => {
+  await page.goto("/cs#experience");
+  await page.waitForTimeout(5000);
+  await page.mouse.wheel(0, 10);
+  await page.waitForTimeout(800);
+  // The bare paper between the title and the first job: the same with the put-away cards there and gone
+  const clip = { x: 240, y: 20, width: 420, height: 60 };
+  await page.addStyleTag({ content: "[data-furniture], header { visibility: hidden !important }" });
+  await page.waitForTimeout(600);
+  const withThem = await page.screenshot({ clip });
+  await page.evaluate(() => document.querySelector(".more-projects > :not(summary)")!.remove());
+  await page.mouse.wheel(0, 1);
+  await page.waitForTimeout(800);
+  await page.mouse.wheel(0, -1);
+  await page.waitForTimeout(800);
+  expect(withThem.equals(await page.screenshot({ clip }))).toBe(true);
 });
 
 test("the capacitor demo opens from its card and solves, by keyboard too", async ({ page }) => {
@@ -73,6 +104,26 @@ test("every photograph is on one page, a click from the gallery", async ({ page 
   await expect(page).toHaveURL("/photography/all");
   await page.getByRole("navigation", { name: "Jump to a chapter" }).getByRole("link", { name: "Astrophotography" }).click();
   await expect(page.locator("#astrophotography")).toBeInViewport();
+});
+
+test("the words on a chapter stand out from the page", async ({ page }) => {
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/photography/astrophotography");
+    const contrast = await page.getByText(/^20 s, f/).or(page.getByText(/^Next chapter/)).evaluateAll((els) => {
+      const lum = (c: string) => {
+        const [r, g, b] = c.match(/[\d.]+/g)!.map(Number).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const bg = lum(getComputedStyle(document.body).backgroundColor);
+      return els.map((el) => {
+        const t = lum(getComputedStyle(el).color);
+        return (Math.max(t, bg) + 0.05) / (Math.min(t, bg) + 0.05);
+      });
+    });
+    expect(contrast.length).toBeGreaterThan(1);
+    for (const c of contrast) expect(c, scheme).toBeGreaterThan(4.5);
+  }
 });
 
 test("the gallery can be started without scrolling", async ({ page }) => {
@@ -101,7 +152,7 @@ for (const scheme of ["light", "dark"] as const)
     const page = await (await browser.newContext({ colorScheme: scheme, reducedMotion: "reduce", baseURL })).newPage();
     const found: string[] = [];
     for (const path of PAGES) {
-      await page.goto(path);
+      expect((await page.goto(path))!.status(), path).toBe(200);
       if (path === "/cs") await page.getByText(/Show \d+ more projects/).click();
       await page.waitForTimeout(1500);
       const { violations } = await new AxeBuilder({ page }).analyze();
@@ -129,4 +180,36 @@ test("nothing is wider than the screen", async ({ page }) => {
       if (path === "/cs" || path === "/resume") expect(off, `${path} at ${width}`).toEqual([]);
     }
   }
+});
+
+test("the index names the section in view, however fast the scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/cs");
+  await page.waitForTimeout(600);
+  for (const y of [6000, -6000, 6000, -9000]) for (let i = 0; i < 6; i++) await page.mouse.wheel(0, y / 6);
+  await page.waitForTimeout(1000);
+  await expect(page.getByRole("button", { name: "Go to About" })).toHaveAttribute("aria-current", "true");
+  await expect(page.locator("[data-furniture] span", { hasText: /^about$/ })).toBeVisible();
+});
+
+test("Back returns to the same place on a long page", async ({ page }) => {
+  await page.goto("/photography/all");
+  await page.mouse.wheel(0, 1500);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(1000);
+  await page.waitForTimeout(300);
+  const before = await page.evaluate(() => scrollY);
+  await page.locator("header a[href='/photography/about']").first().dispatchEvent("click");
+  await expect(page).toHaveURL("/photography/about");
+  await page.waitForTimeout(800);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(before);
+});
+
+test("on paper: every project, no buttons and no index", async ({ page }) => {
+  await page.goto("/cs");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByText(/Show \d+ more projects/)).toBeHidden();
+  await expect(page.getByRole("button", { name: "Go to About" })).toBeHidden();
+  await expect(page.getByText(PROJECTS[PROJECTS.length - 1].line)).toBeVisible();
 });
