@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsDark } from "@/hooks/useIsDark";
 import { useEffect, useRef } from "react";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { GlassLayers } from "@/lib/glass";
@@ -7,13 +8,11 @@ import { spill } from "@/lib/spill";
 
 /** A glass sheet over a blurred, dimmed page. Escape, or clicking outside the sheet, closes it. */
 export default function Modal({
-  isDark,
   label,
   onClose,
   className,
   children,
 }: {
-  isDark: boolean;
   /** What the pop-up is, for screen readers. */
   label: string;
   onClose: () => void;
@@ -21,6 +20,7 @@ export default function Modal({
   className: string;
   children: React.ReactNode;
 }) {
+  const isDark = useIsDark();
   const sheet = useRef<HTMLDivElement>(null);
   useDialogFocus(sheet);
   useEffect(() => {
