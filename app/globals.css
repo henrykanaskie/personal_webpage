@@ -816,6 +816,12 @@ html.vt-assembly::view-transition-new(vt-hud) {
 
 /* On paper: the words, in black, with none of the sheet's furniture. */
 @media print {
+  @page {
+    margin: 0.5in;
+  }
+  main {
+    zoom: 0.75;
+  }
   html,
   body {
     background: #fff !important;
@@ -860,10 +866,33 @@ html.vt-assembly::view-transition-new(vt-hud) {
     break-after: avoid;
   }
   /* On paper a link needs its address, and the page no room below it. */
-  main a[href^="mailto:"]::after {
-    content: " (" attr(href) ")";
+  main a[data-print] {
+    font-size: 0.85rem !important;
+  }
+  main a[data-print] > * {
+    display: none;
+  }
+  main a[data-print]::after {
+    content: attr(data-print);
   }
   main > * {
     padding-bottom: 0 !important;
+  }
+  main section {
+    gap: 1.5rem !important;
+    padding-bottom: 0 !important;
+  }
+  main [data-card] {
+    min-height: 0;
+    width: auto;
+    flex: 1;
+  }
+  /* The flight is a place to move through: on paper its chapters are a list. */
+  [data-depth-world] {
+    height: auto !important;
+    margin: 0 !important;
+  }
+  [data-depth-world] > :not(.flight-on-paper) {
+    display: none !important;
   }
 }

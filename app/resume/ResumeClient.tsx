@@ -189,6 +189,7 @@ function ContactRow({ isDark }: { isDark: boolean }) {
         <span key={item.label} className="flex items-center">
           <a
             href={item.href}
+            data-print={item.href.replace(/^(https:\/\/|mailto:)/, "")}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:opacity-70 transition-opacity"

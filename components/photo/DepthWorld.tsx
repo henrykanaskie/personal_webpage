@@ -1,5 +1,6 @@
 "use client";
 
+import { EMAIL, SITE_URL } from "@/lib/site";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -581,6 +582,7 @@ export default function DepthWorld({
                     type="button"
                     data-af=""
                     aria-label={`Go to ${p.item.sectionTitle}`}
+                    tabIndex={-1} // a print leads where its chapter's title does, which has the one stop
                     onClick={dive(i, `/photography/${p.item.sectionId}`, (el) =>
                       divePrint({
                         href: `/photography/${p.item.sectionId}`,
@@ -757,6 +759,19 @@ export default function DepthWorld({
             See all {total} photos
           </Link>
         </div>
+      </div>
+
+      <div className="flight-on-paper hidden print:block">
+        <p>Henry Kanaskie</p>
+        <h1 className="mb-6 text-4xl">Photography</h1>
+        <ul>
+          {sections.map((s) => (
+            <li key={s.id} className="mb-2">
+              {s.title}: {s.photos.length} photos, {SITE_URL.replace("https://", "")}/photography/{s.id}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-6">{EMAIL}</p>
       </div>
     </section>
   );
