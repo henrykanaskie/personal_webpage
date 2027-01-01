@@ -214,3 +214,51 @@ test("the gallery's two ways in are on the first screen, however short it is", a
     expect(box.y + box.height, `${width}x${height}`).toBeLessThanOrEqual(height);
   }
 });
+
+test("the header stays clickable with an open bubble behind it", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/cs#experience");
+  await page.waitForTimeout(4000);
+  for (let y = 0; y < 800; y += 100) {
+    await page.mouse.wheel(0, 100);
+    await page.waitForTimeout(150);
+    await page.mouse.wheel(0, -10);
+    await page.waitForTimeout(400);
+    const over = await page.evaluate(() => {
+      const el = document.elementFromPoint(...(() => {
+        const r = [...document.querySelectorAll("header a")].find((a) => a.textContent === "Resume")!.getBoundingClientRect();
+        return [r.x + r.width / 2, r.y + r.height / 2] as const;
+      })());
+      return el?.closest("header") ? "header" : (el?.className.toString() ?? "nothing");
+    });
+    expect(over, `after ${y + 90}px`).toBe("header");
+  }
+});
+
+test("the page stays where it is behind an open photo", async ({ page }) => {
+  await page.goto("/photography/astrophotography");
+  await page.mouse.wheel(0, 700);
+  await page.waitForTimeout(600);
+  const before = await page.evaluate(() => scrollY);
+  await page.getByRole("button", { name: /^Open / }).nth(3).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const opened = await page.evaluate(() => scrollY);
+  await page.mouse.move(640, 400);
+  await page.mouse.wheel(0, 500);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => scrollY)).toBe(opened);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - opened)).toBeLessThan(2);
+  expect(before).toBeGreaterThan(0);
+});
+
+test("a chapter's last photo leads to the next chapter", async ({ page }) => {
+  await page.goto("/photography/astrophotography");
+  await page.getByRole("button", { name: /^Open / }).first().click();
+  for (let i = 0; i < 12; i++) await page.keyboard.press("ArrowRight");
+  await page.getByRole("dialog").getByRole("link", { name: /^Next chapter/ }).click();
+  await expect(page).toHaveURL("/photography/street");
+  await page.goBack();
+  await expect(page).toHaveURL("/photography/astrophotography");
+});
