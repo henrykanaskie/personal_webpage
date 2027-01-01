@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { frame as motionFrame, cancelFrame, type FrameData } from "framer-motion";
 import { paper } from "@/lib/tokens";
@@ -293,6 +293,9 @@ function springTo(pos: number, vel: number, target: number, omega: number, dt: n
 }
 
 // A click on any of these is a click on content, not on the paper: no ripple.
+/** In the part of the page a closed disclosure keeps to itself: laid out, with a box to measure, but not shown. */
+const putAway = (el: Element) => !!el.closest("details:not([open]) > :not(summary)");
+
 const CONTENT = ".glass-panel, .metal-surface, a, button, img, input, textarea, p, h1, h2, h3, h4, li";
 
 // The canvas is part of the page, not fixed to the window: the browser
@@ -360,38 +363,6 @@ export default function DotField() {
   const enabled = !pathname?.startsWith("/photography");
   const waveRef = useRef<(x?: number, y?: number) => void>(() => {});
   const lastDown = useRef<{ x: number; y: number; t: number } | null>(null);
-
-  // The cards' CSS frost (globals.css, .glass-panel[data-liquid]::before) is a
-  // pattern of blurred dots that has to land on the page's own grid, so each
-  // liquid card is told its offset from it: from its layout position (the
-  // offsets, which ignore the rise's transform, plus <body>'s own place on the
-  // page, which they leave out), whenever cards mount or the layout changes.
-  useLayoutEffect(() => {
-    if (!enabled) return;
-    const gap = paper.gap;
-    let queued = 0;
-    const align = () => {
-      queued = 0;
-      const body = document.body.getBoundingClientRect();
-      const bx = body.left + window.scrollX, by = body.top + window.scrollY;
-      for (const el of Array.from(document.querySelectorAll<HTMLElement>(".glass-panel[data-liquid]"))) {
-        let x = bx, y = by;
-        for (let e: HTMLElement | null = el; e && e !== document.body; e = e.offsetParent as HTMLElement | null) {
-          x += e.offsetLeft + e.clientLeft;
-          y += e.offsetTop + e.clientTop;
-        }
-        el.style.setProperty("--frost-x", `${-(((x % gap) + gap) % gap)}px`);
-        el.style.setProperty("--frost-y", `${-(((y % gap) + gap) % gap)}px`);
-      }
-    };
-    const later = () => { if (!queued) queued = requestAnimationFrame(align); };
-    align();
-    const mo = new MutationObserver(later);
-    mo.observe(document.body, { childList: true, subtree: true });
-    const ro = new ResizeObserver(later);
-    ro.observe(document.body);
-    return () => { mo.disconnect(); ro.disconnect(); cancelAnimationFrame(queued); };
-  }, [enabled, pathname]);
 
   // Which cards can wear the browser's frost (.glass-live, globals.css): those
   // with every element above them fully opaque. Inside a fading ancestor (a
@@ -714,7 +685,7 @@ export default function DotField() {
           if (n >= 8) break;
           if (!el.hasAttribute("data-liquid")) continue;
           const r = el.getBoundingClientRect();
-          if (r.bottom < -40 || r.top > h + 40 || r.width < 1) continue;
+          if (r.bottom < -40 || r.top > h + 40 || r.width < 1 || putAway(el)) continue;
           let rad = radiusOf.get(el);
           if (rad === undefined) {
             rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
@@ -796,7 +767,7 @@ export default function DotField() {
           let on = false, seen = true, fade = false;
           // (one that's display: none, like the titles' on a phone, has no
           // boxes, and its CTM would place it at one px a unit)
-          const m = texLod && d.svg.getClientRects().length ? d.svg.getScreenCTM() : null;
+          const m = texLod && d.svg.getClientRects().length && !putAway(d.svg) ? d.svg.getScreenCTM() : null;
           if (m) {
             const b = d.box;
             const xs = [b.x, b.x + b.w], ys = [b.y, b.y + b.h];
@@ -912,7 +883,7 @@ export default function DotField() {
         // glass while it drew, then snapped to frosted.
         const svgRects: DOMRect[] = [];
         for (const s of Array.from(lineDrawings)) {
-          if (s.style.visibility === "hidden" || opacityOf(s) < 0.01) continue;
+          if (s.style.visibility === "hidden" || opacityOf(s) < 0.01 || putAway(s)) continue;
           const q = s.getBoundingClientRect();
           if (q.width > 0 && q.bottom > -40 && q.top < h + 40) svgRects.push(q);
         }

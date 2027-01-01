@@ -20,9 +20,6 @@
      card fill over it) and the dots blurred by the glass's 1.6px (a Gaussian
      of peak r^2 / 2 sigma^2 times the dot's alpha, at 0, 1 and 2 sigma) */
   --frost-sheet: rgb(247, 246, 244);
-  --frost-dot-0: rgba(53, 49, 43, 0.085);
-  --frost-dot-1: rgba(53, 49, 43, 0.052);
-  --frost-dot-2: rgba(53, 49, 43, 0.011);
   --ink: #17161a;
   --ink-2: rgba(23, 22, 26, 0.68);
   --ink-3: rgba(23, 22, 26, 0.44);
@@ -79,9 +76,6 @@
   --paper: #0c0d10;
   --dot: rgba(196, 204, 222, 0.24);
   --frost-sheet: rgb(22, 23, 26);
-  --frost-dot-0: rgba(220, 228, 248, 0.06);
-  --frost-dot-1: rgba(220, 228, 248, 0.036);
-  --frost-dot-2: rgba(220, 228, 248, 0.0081);
   --ink: #eef0f4;
   --ink-2: rgba(238, 240, 244, 0.64);
   --ink-3: rgba(238, 240, 244, 0.4);
@@ -457,8 +451,7 @@ body {
    parent at 0.5 was as sharp as the bare grid). The cards rise in, and pages
    fade, on ancestors, so while any of that is under way the card wears a
    stand-in (::before): an opaque sheet of the dot grid as the frost shows
-   it, soft faint dots lined up with the page grid (--frost-x/--frost-y, set
-   by DotField), which matches the browser's frost within a level or two.
+   it, which matches the browser's frost within a level or two.
    DotField marks a card .glass-live once everything above it is opaque;
    the stand-in fades away over the real frost then, and comes back at once
    if a fade starts again (a page leaving). */
@@ -756,51 +749,6 @@ html.vt-assembly::view-transition-new(vt-hud) {
   pointer-events: none;
 }
 
-/* On paper: the words, in black, with none of the sheet's furniture. */
-@media print {
-  html,
-  body {
-    background: #fff !important;
-  }
-  .dot-field-wrap,
-  body header:not(article header),
-  [data-furniture] {
-    display: none !important;
-  }
-  main,
-  main * {
-    color: #000 !important;
-    -webkit-text-fill-color: #000 !important;
-    text-shadow: none !important;
-    transform: none !important;
-    opacity: 1 !important;
-  }
-  .liquid-title::before,
-  .liquid-word::before,
-  .glass-panel::before,
-  .glass-back,
-  .ring-mask,
-  .metal-surface::before,
-  .metal-surface::after {
-    display: none !important;
-  }
-  .glass-panel {
-    break-inside: avoid;
-    border: 1px solid #bbb;
-    box-shadow: none !important;
-  }
-  .more-projects::details-content {
-    content-visibility: visible;
-  }
-  .more-projects > summary {
-    display: none;
-  }
-  h2,
-  h3 {
-    break-after: avoid;
-  }
-}
-
 /* The flight's opening title, where the fly-in begins (INTRO_Z + FLY_IN in
    DepthWorld.tsx): in the page from the first paint, before the camera runs. */
 .flight-intro {
@@ -854,7 +802,7 @@ html.vt-assembly::view-transition-new(vt-hud) {
 
 /* The home page's two halves (app/HomeClient.tsx) */
 .home-split {
-  --photo-title: 15vw;
+  --photo-title: min(15vw, 18vh);
   --cs-title: min(16.5vw, 11vh);
   --split-way: to right;
 }
@@ -863,5 +811,58 @@ html.vt-assembly::view-transition-new(vt-hud) {
     --photo-title: clamp(2.8rem, min(7.2vw, 20vh), 12rem);
     --cs-title: clamp(3rem, min(8.2vw, 21vh), 14rem);
     --split-way: to bottom;
+  }
+}
+
+/* On paper: the words, in black, with none of the sheet's furniture. */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  .dot-field-wrap,
+  body header:not(article header),
+  [data-furniture],
+  main button {
+    display: none !important;
+  }
+  main,
+  main * {
+    color: #000 !important;
+    -webkit-text-fill-color: #000 !important;
+    text-shadow: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+  .liquid-title::before,
+  .liquid-word::before,
+  .glass-panel::before,
+  .glass-back,
+  .ring-mask,
+  .metal-surface::before,
+  .metal-surface::after {
+    display: none !important;
+  }
+  .glass-panel {
+    break-inside: avoid;
+    border: 1px solid #bbb;
+    box-shadow: none !important;
+  }
+  .more-projects::details-content {
+    content-visibility: visible;
+  }
+  .more-projects > summary {
+    display: none;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  /* On paper a link needs its address, and the page no room below it. */
+  main a[href^="mailto:"]::after {
+    content: " (" attr(href) ")";
+  }
+  main > * {
+    padding-bottom: 0 !important;
   }
 }

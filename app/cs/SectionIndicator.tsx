@@ -2,7 +2,7 @@
 
 import { useIsDark } from "@/hooks/useIsDark";
 import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { CS_SECTIONS, sectionLabel, type CsSection } from "@/lib/site";
 import { goToCsSection } from "@/lib/csAddress";
 
@@ -90,6 +90,7 @@ export default function SectionIndicator({
   const isDark = useIsDark();
   return (
     <div
+      data-furniture
       className="hidden md:flex flex-col items-center"
       style={{
         position: "fixed",
@@ -110,30 +111,27 @@ export default function SectionIndicator({
           justifyContent: "center",
         }}
       >
-        <AnimatePresence mode="wait">
-          <motion.span
-            key={active}
-            initial={{ opacity: 0, filter: "blur(8px)", y: -4 }}
-            animate={{ opacity: 1, filter: "blur(0px)", y: 0 }}
-            exit={{ opacity: 0, filter: "blur(8px)", y: 4 }}
-            transition={{ duration: 0.4, ease: "easeInOut" }}
-            style={{
-              writingMode: "vertical-rl",
-              transform: "rotate(180deg)",
-              fontSize: 9,
-              letterSpacing: "0.22em",
-              textTransform: "uppercase",
-              fontWeight: 700,
-              backgroundImage: "var(--title-fill)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-              filter: "none",
-            }}
-          >
-            {active}
-          </motion.span>
-        </AnimatePresence>
+        {/* No exit to wait for: a fast scroll used to leave it on a section long gone by */}
+        <motion.span
+          key={active}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
+          style={{
+            writingMode: "vertical-rl",
+            transform: "rotate(180deg)",
+            fontSize: 11,
+            letterSpacing: "0.22em",
+            textTransform: "uppercase",
+            fontWeight: 700,
+            backgroundImage: "var(--title-fill)",
+            WebkitBackgroundClip: "text",
+            WebkitTextFillColor: "transparent",
+            backgroundClip: "text",
+          }}
+        >
+          {active}
+        </motion.span>
       </div>
 
       {/* Beads + progress track */}
