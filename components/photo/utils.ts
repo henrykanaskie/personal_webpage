@@ -51,7 +51,7 @@ export function chapterTitleSize(title: string): string {
 
 /** The hairline outline that keeps a photo-filled heading readable when the photo is close to the page colour. */
 export function chapterTitleStroke(isDark: boolean): string {
-  return isDark ? "rgba(255,255,255,0.22)" : "rgba(30,27,25,0.28)";
+  return isDark ? "rgba(255,255,255,0.5)" : "rgba(30,27,25,0.28)";
 }
 
 /** Starts downloading and decoding an image; resolves when it's ready to paint (or failed). */

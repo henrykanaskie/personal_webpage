@@ -44,6 +44,8 @@ export interface Section {
   sub: string;
   /** Folder name under public/photography/. If absent, section shows no photos. */
   dir?: string;
+  /** How far down the first photo its subject is, for where it shows as a wide strip ("31%"). */
+  coverAt?: string;
   /** Populated at build time by getPhotos.ts */
   photos: PhotoEntry[];
 }
@@ -58,6 +60,7 @@ export const SECTION_META: Omit<Section, "photos">[] = [
     title: "Portraits",
     sub: "People & Light",
     dir: "portraits",
+    coverAt: "31%",
   },
   {
     id: "nature",
@@ -72,6 +75,7 @@ export const SECTION_META: Omit<Section, "photos">[] = [
     title: "Astrophotography",
     sub: "Night Sky & Stars",
     dir: "astro",
+    coverAt: "44%",
   },
   {
     id: "street",
@@ -79,6 +83,7 @@ export const SECTION_META: Omit<Section, "photos">[] = [
     title: "Street",
     sub: "Urban & Moments",
     dir: "street",
+    coverAt: "61%",
   },
   {
     id: "automotive",
@@ -86,6 +91,7 @@ export const SECTION_META: Omit<Section, "photos">[] = [
     title: "Automotive",
     sub: "Cars & Machines",
     dir: "automotive",
+    coverAt: "78%",
   },
   {
     id: "natl-parks",

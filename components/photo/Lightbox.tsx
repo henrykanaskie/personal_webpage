@@ -662,7 +662,7 @@ export default function Lightbox({
       </AnimatePresence>
 
       {/* The chapter's last photo leads on to the next chapter */}
-      {next && index === items.length - 1 && !(panelOpen && !beside) && (
+      {next && index === items.length - 1 && !(panelOpen && (!beside || short)) && (
         <Link
           href={`/photography/${next.id}`}
           onClick={(e) => e.stopPropagation()}

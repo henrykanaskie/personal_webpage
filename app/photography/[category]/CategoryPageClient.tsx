@@ -16,6 +16,7 @@ export interface ChapterLink {
   num: string;
   title: string;
   cover: PhotoEntry;
+  coverAt?: string;
 }
 
 /** Photos in their chosen order (captions.json), each into the shortest column so far. */
@@ -111,7 +112,7 @@ export default function CategoryPageClient({ section, next }: { section: Section
         </motion.div>
 
         {/* Title filled with the chapter's own photograph */}
-        <header style={{ marginTop: "clamp(40px, 9vh, 110px)", marginBottom: "clamp(28px, 5vh, 56px)" }}>
+        <header style={{ marginTop: "clamp(20px, 4vh, 56px)", marginBottom: "clamp(20px, 3vh, 36px)" }}>
           {/* The reveal mask and the photo fill both stop at the element's box, so the box is padded
               out past the glyphs' ascenders and descenders; negative margins keep the spacing the same */}
           <div style={{ overflow: "hidden", margin: "-0.14em 0 -0.18em" }}>
@@ -167,7 +168,7 @@ export default function CategoryPageClient({ section, next }: { section: Section
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.8, delay: 0.5 }}
-            style={{ marginBottom: "clamp(36px, 6vh, 64px)" }}
+            style={{ marginBottom: "clamp(20px, 3vh, 36px)" }}
           >
             {/* (a shortcut for the pointer; by keyboard the photos below are the same stops) */}
             <div aria-hidden style={{ display: "flex", height: 30, gap: 2 }} onPointerLeave={() => setBarHover(null)}>
@@ -198,7 +199,7 @@ export default function CategoryPageClient({ section, next }: { section: Section
         )}
 
         {/* Masonry */}
-        {photos.length > 0 ? (
+        {photos.length > 0 && (
           <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
             {cols.map((col, c) => (
               <div key={c} style={{ flex: flex[c], display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
@@ -219,21 +220,6 @@ export default function CategoryPageClient({ section, next }: { section: Section
                 })}
               </div>
             ))}
-          </div>
-        ) : (
-          <div style={{ textAlign: "center", padding: "12vh 0", color: t.sub }}>
-            <div style={{ ...MONO, fontSize: 11 }}>No photographs here yet</div>
-            <div
-              style={{
-                fontFamily: "var(--font-elevated)",
-                fontSize: "clamp(1.2rem, 2.4vw, 2rem)",
-                color: t.ink,
-                marginTop: 14,
-                fontWeight: 300,
-              }}
-            >
-              Check back soon.
-            </div>
           </div>
         )}
       </div>
@@ -290,6 +276,7 @@ export default function CategoryPageClient({ section, next }: { section: Section
               sizes="100vw"
               style={{
                 objectFit: "cover",
+                objectPosition: `50% ${next.coverAt ?? "50%"}`,
                 transform: nextHover ? "scale(1)" : "scale(1.1)",
                 transition: "opacity 0.6s ease, transform 1.4s cubic-bezier(0.22,1,0.36,1)",
               }}

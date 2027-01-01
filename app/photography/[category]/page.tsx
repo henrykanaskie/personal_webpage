@@ -4,8 +4,8 @@ import { SECTION_META } from "../data";
 import { buildSection, buildSections } from "../getPhotos";
 import CategoryPageClient, { ChapterLink } from "./CategoryPageClient";
 
-export function generateStaticParams() {
-  return SECTION_META.map((s) => ({ category: s.id }));
+export async function generateStaticParams() {
+  return (await buildSections()).filter((s) => s.photos.length > 0).map((s) => ({ category: s.id }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ category: string }> }): Promise<Metadata> {
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
 export default async function CategoryPage({ params }: { params: Promise<{ category: string }> }) {
   const { category } = await params;
   const section = await buildSection(category);
-  if (!section) notFound();
+  if (!section?.photos.length) notFound();
 
   // Neighbouring chapters (only ones with photos) for the footer navigation
   const live = (await buildSections()).filter((s) => s.photos.length > 0);
@@ -27,7 +27,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ categ
   const link = (i: number): ChapterLink | null => {
     const s = live[(i + live.length) % live.length];
     if (!s || s.id === section.id) return null;
-    return { id: s.id, num: s.num, title: s.title, cover: s.photos[0] };
+    return { id: s.id, num: s.num, title: s.title, cover: s.photos[0], coverAt: s.coverAt };
   };
   const next = live.length ? link(at === -1 ? 0 : at + 1) : null;
 

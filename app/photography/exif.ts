@@ -29,7 +29,7 @@ function parseFits(text: string): PhotoExif {
   const frames = num("STACKCNT");
   return {
     camera: card("INSTRUME")?.replace(/^sony/i, "SONY"),
-    focal: num("FOCALLEN"),
+    // no focal length: the software works FOCALLEN out from a guessed pixel size, which gave 287 mm, longer than any lens in the kit
     aperture: num("APERTURE"),
     shutter: num("EXPTIME"),
     iso: num("ISOSPEED"),
