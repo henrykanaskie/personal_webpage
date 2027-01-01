@@ -354,6 +354,7 @@ export default function HomeClient({ prints, chapters, covers }: { prints: MiniP
         }}
         transition={panelTransition}
         style={{
+          flex: 1, // from the first paint: animate only arrives with the scripts
           minWidth: 0,
           minHeight: 0,
           overflow: "hidden",
@@ -384,6 +385,7 @@ export default function HomeClient({ prints, chapters, covers }: { prints: MiniP
         }}
         transition={panelTransition}
         style={{
+          flex: 1, // from the first paint: animate only arrives with the scripts
           minWidth: 0,
           minHeight: 0,
           overflow: "hidden",

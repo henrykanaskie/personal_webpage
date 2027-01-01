@@ -122,6 +122,7 @@ export default function MiniFlight({
   return (
     <div
       ref={rootRef}
+      className="mini-flight" // hidden without scripts (app/layout.tsx): nothing would spread the prints out
       aria-hidden
       style={{
         position: "absolute",
