@@ -191,7 +191,7 @@ test("a message that fails after its form was closed says so", async ({ page }) 
   await page.keyboard.press("Escape");
   await expect(form).toHaveCount(0);
   answer();
-  await expect(page.getByText("Your message didn't go through.")).toBeVisible();
+  await expect(page.getByRole("status").getByText("The message didn't go through.")).toBeVisible();
   await page.getByRole("button", { name: "Open it again" }).click();
   await expect(form.locator("#message-message")).toHaveValue(message.message);
   await expect(form.getByText(/didn't go through/).first()).toBeVisible();
@@ -261,4 +261,100 @@ test("a chapter's last photo leads to the next chapter", async ({ page }) => {
   await expect(page).toHaveURL("/photography/street");
   await page.goBack();
   await expect(page).toHaveURL("/photography/astrophotography");
+});
+
+test.describe("without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+  for (const width of [390, 1440])
+    test(`the home page shows both halves at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/");
+      for (const href of ["/cs", "/photography"]) {
+        // what can be seen: a link clipped by an empty half still has a size of its own
+        await expect(page.locator(`main a[href="${href}"]`).first()).toBeInViewport({ ratio: 0.9 });
+      }
+    });
+});
+
+for (const width of [390, 820])
+  test(`/cs#education opens at Education at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/cs#education");
+    await page.waitForTimeout(3500);
+    const top = await page.evaluate(() => document.getElementById("education")!.getBoundingClientRect().top);
+    expect(Math.abs(top - 80)).toBeLessThan(20);
+    await expect(page).toHaveURL("/cs#education");
+  });
+
+test("a second theme press during a switch is not remembered", async ({ page }) => {
+  await page.goto("/cs");
+  await page.waitForTimeout(1000);
+  await page.getByRole("button", { name: /Switch to|theme|mode/i }).first().focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(350);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(3000);
+  const dark = () => page.evaluate(() => document.documentElement.classList.contains("dark"));
+  const shown = await dark();
+  await page.reload();
+  expect(await dark()).toBe(shown);
+});
+
+test("/cs keeps the reader's place over a reload and Back", async ({ page }) => {
+  await page.goto("/cs");
+  await page.waitForTimeout(600);
+  await page.evaluate(() => window.scrollTo(0, 1800));
+  await page.waitForTimeout(600);
+  const y = () => page.evaluate(() => window.scrollY);
+  await page.reload();
+  await expect.poll(y).toBeGreaterThan(1700);
+  await page.waitForTimeout(600);
+  await page.evaluate(() => {
+    window.scrollBy(0, -60);
+    // where the reader really was: reaching the link may itself have scrolled a little
+    document.addEventListener("click", () => sessionStorage.setItem("testLeftAt", String(window.scrollY)), { capture: true, once: true });
+  });
+  await page.getByRole("link", { name: "Resume" }).first().click();
+  await expect(page).toHaveURL("/resume");
+  await page.waitForTimeout(800);
+  const leftAt = await page.evaluate(() => Number(sessionStorage.getItem("testLeftAt")));
+  expect(leftAt).toBeGreaterThan(500);
+  await page.goBack();
+  await expect.poll(async () => Math.abs((await y()) - leftAt)).toBeLessThan(5);
+  await page.waitForTimeout(600);
+  expect(Math.abs((await y()) - leftAt)).toBeLessThan(5);
+});
+
+test("a message that fails after the reader has gone to another page says so", async ({ page }) => {
+  await page.route("**/api/contact", async (r) => {
+    await new Promise((f) => setTimeout(f, 2500));
+    await r.fulfill({ status: 500, json: { error: "It didn't go." } });
+  });
+  await page.goto("/cs");
+  await page.getByRole("button", { name: /Email/ }).first().click();
+  await page.locator('[name="name"]').fill("A Visitor");
+  await page.locator('[name="email"]').fill("visitor@example.com");
+  await page.locator('[name="subject"]').fill("Hello");
+  await page.locator('[name="message"]').fill("A message long enough to be sent.");
+  await page.getByRole("button", { name: /^Send/ }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("link", { name: "Resume" }).first().click();
+  await expect(page).toHaveURL("/resume");
+  await page.getByRole("button", { name: "Open it again" }).click({ timeout: 8000 });
+  await expect(page.locator('[name="message"]')).toHaveValue("A message long enough to be sent.");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe("BODY");
+});
+
+test("a page sent back in place of an answer isn't taken for success", async ({ page }) => {
+  await page.route("**/api/contact", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<p>Log in</p>" }));
+  await page.goto("/photography/about");
+  await page.locator('[name="name"]').fill("A Visitor");
+  await page.locator('[name="email"]').fill("visitor@example.com");
+  await page.locator('[name="subject"]').fill("Hello");
+  await page.locator('[name="message"]').fill("A message long enough to be sent.");
+  await page.getByRole("button", { name: /^Send/ }).click();
+  await expect(page.getByText("didn't go through").first()).toBeVisible();
+  await expect(page.locator('[name="message"]')).toHaveValue("A message long enough to be sent.");
 });
