@@ -98,6 +98,7 @@ export default function DevelopTile({
         {/* Moving highlight */}
         <motion.div
           aria-hidden
+          className="picture-sheen"
           style={{
             position: "absolute",
             inset: "-50%",

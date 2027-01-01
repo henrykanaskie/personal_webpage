@@ -52,6 +52,9 @@ function rng(seed: number) {
   };
 }
 
+/** Where an element starts on the page, in pixels from its top. */
+const topOf = (el: HTMLElement) => el.getBoundingClientRect().top + window.scrollY;
+
 /**
  * The photography landing page as a place you fly through. Scrolling moves the
  * camera forward past prints tossed into space; each chapter is a station you
@@ -149,7 +152,7 @@ export default function DepthWorld({
     const outer = outerRef.current;
     if (!outer) return 0;
     const range = outer.offsetHeight - window.innerHeight;
-    return outer.offsetTop + (Math.max(0, Math.min(depth, z)) / depth) * range;
+    return topOf(outer) + (Math.max(0, Math.min(depth, z)) / depth) * range;
   };
 
   const flyTo = (stop: number) => {
@@ -223,7 +226,7 @@ export default function DepthWorld({
     let raf = 0;
     const progress = () => {
       const range = outer.offsetHeight - window.innerHeight;
-      return range > 0 ? Math.min(1, Math.max(0, (window.scrollY - outer.offsetTop) / range)) : 0;
+      return range > 0 ? Math.min(1, Math.max(0, (window.scrollY - topOf(outer)) / range)) : 0;
     };
     // The page opens by flying in from further back
     const introStart = performance.now();
@@ -419,11 +422,11 @@ export default function DepthWorld({
       ref={outerRef}
       aria-label="Photography"
       data-depth-world=""
+      // Run the world up under the fixed nav strip, and the phone layout's 40px above it: short of the top, its foot fell below the screen
+      className="mt-[calc(-1*(env(safe-area-inset-top)+112px))] md:mt-[calc(-1*(env(safe-area-inset-top)+72px))]"
       style={{
         position: "relative",
         height: `calc(${Math.round(depth * SCROLL_PER_UNIT)}px + 100vh)`,
-        // Run the world up under the fixed nav strip
-        marginTop: "calc(-1 * (env(safe-area-inset-top) + 72px))",
       }}
     >
       <div
@@ -548,8 +551,8 @@ export default function DepthWorld({
                           padding: "10px 18px",
                           borderRadius: 999,
                           border: `1px solid ${hoverStation === p.stop ? t.ink : t.rule}`,
-                          background: hoverStation === p.stop ? t.ink : "transparent",
-                          color: hoverStation === p.stop ? t.bg : t.sub,
+                          background: hoverStation === p.stop ? t.ink : t.bg,
+                          color: hoverStation === p.stop ? t.bg : t.ink,
                           transition: "background 0.25s ease, color 0.25s ease, border-color 0.25s ease",
                         }}
                       >
@@ -609,7 +612,7 @@ export default function DepthWorld({
                         background: p.item.photo.color,
                       }}
                     >
-                      {p.z < loadTo && <FadeImage src={p.item.photo.src} alt="" fill sizes="(min-width: 768px) 28vw, 56vw" style={{ objectFit: "cover" }} />}
+                      {(p.z < loadTo || i < 8) && <FadeImage src={p.item.photo.src} alt="" fill sizes="(min-width: 768px) 28vw, 56vw" style={{ objectFit: "cover" }} />}
                     </span>
                   </button>
                   {/* Where a click on this print goes, written under it like a caption */}
@@ -741,11 +744,12 @@ export default function DepthWorld({
           <button
             type="button"
             onClick={() => flyTo(0)}
-            style={{ font: "inherit", color: t.bg, background: t.ink, border: "none", borderRadius: 999, padding: "12px 22px", cursor: "pointer", textShadow: "none" }}
+            className="px-[22px] py-3 [@media(max-height:330px)]:py-1"
+            style={{ font: "inherit", color: t.bg, background: t.ink, border: "none", borderRadius: 999, cursor: "pointer", textShadow: "none" }}
           >
             Scroll or tap to fly through
           </button>
-          <Link href="/photography/all" style={{ color: "inherit", padding: "12px 4px", textDecoration: "underline", textUnderlineOffset: 5 }}>
+          <Link href="/photography/all" className="px-1 py-3 [@media(max-height:330px)]:py-1" style={{ color: "inherit", textDecoration: "underline", textUnderlineOffset: 5 }}>
             See all {total} photos
           </Link>
         </div>

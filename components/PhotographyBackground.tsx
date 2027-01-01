@@ -61,6 +61,7 @@ export default function PhotographyBackground() {
     <>
       {/* Solid background */}
       <div
+        data-furniture
         style={{
           position: "fixed",
           inset: 0,
@@ -75,6 +76,7 @@ export default function PhotographyBackground() {
       {/* Film grain: a small noise tile rendered once as an image and repeated, instead of a live full-screen SVG filter */}
       <div
         aria-hidden
+        data-furniture
         style={{
           position: "fixed",
           inset: 0,

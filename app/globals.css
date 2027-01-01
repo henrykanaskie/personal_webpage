@@ -823,7 +823,8 @@ html.vt-assembly::view-transition-new(vt-hud) {
   .dot-field-wrap,
   body header:not(article header),
   [data-furniture],
-  main button {
+  main button:not(:has(img)),
+  .picture-sheen {
     display: none !important;
   }
   main,
