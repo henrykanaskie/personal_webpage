@@ -156,7 +156,7 @@ test("a photo opened while the page is still scrolling keeps its own controls", 
 
 test("the Andromeda photo says how it was taken, from its own file", async ({ page }) => {
   await page.goto("/photography/astrophotography");
-  await expect(page.getByText("49 × 4 s, f/2.8, ISO 16000, 287 mm")).toBeVisible();
+  await expect(page.getByText("49 × 4 s, f/2.8, ISO 16000", { exact: true })).toBeVisible();
 });
 
 test("leaving /cs in the middle of a scroll still shows the next page", async ({ page }) => {
@@ -386,4 +386,67 @@ test("every page for hiring managers has Email on its first screen", async ({ pa
       await expect(page.locator('a[href^="mailto:"]:visible').first(), `${path} at ${width}`).toBeInViewport({ ratio: 1 });
     }
   }
+});
+
+test("a link clicked as the scroll crosses into another section still works", async ({ page }) => {
+  for (const wait of [0, 16, 33, 60]) {
+    await page.goto("/cs");
+    await page.waitForTimeout(1200);
+    await page.evaluate((wait) => {
+      // past where Projects becomes the section being read, which rewrites the address
+      scrollTo(0, document.getElementById("projects")!.getBoundingClientRect().top + scrollY);
+      const home = document.querySelector<HTMLElement>('header a[href="/"]')!;
+      setTimeout(() => home.click(), wait);
+    }, wait);
+    await expect(page, `clicked ${wait} ms after`).toHaveURL("/", { timeout: 6000 });
+  }
+});
+
+for (const path of ["/cs", "/cs#trashbot"])
+  test(`${path} doesn't move someone who scrolled before its scripts arrived`, async ({ page }) => {
+    await page.route("**/_next/static/**/*.js*", async (r) => {
+      await new Promise((f) => setTimeout(f, 2000));
+      await r.continue().catch(() => {});
+    });
+    await page.goto(path, { waitUntil: "commit" });
+    await page.waitForSelector("#experience");
+    await page.waitForTimeout(500);
+    await page.mouse.move(600, 400);
+    await page.mouse.wheel(0, 1500);
+    await page.waitForTimeout(600);
+    const y = await page.evaluate(() => scrollY);
+    expect(y).toBeGreaterThan(1000);
+    await page.waitForTimeout(5000);
+    expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(150); // the layout may still settle a little
+  });
+
+test("Back keeps the place after a reload in between, and when pressed at once", async ({ page }) => {
+  const y = () => page.evaluate(() => window.scrollY);
+  await page.goto("/photography/all");
+  await page.waitForTimeout(800);
+  await page.evaluate(() => scrollTo(0, 2500));
+  await page.waitForTimeout(400);
+  await page.evaluate(() => document.querySelector<HTMLElement>('a[href="/photography/about"]')!.click());
+  await expect(page).toHaveURL("/photography/about");
+  await page.waitForTimeout(800);
+  await page.reload();
+  await page.waitForTimeout(800);
+  await page.goBack();
+  await expect.poll(y).toBeGreaterThan(2400);
+
+  await page.goto("/cs");
+  await page.waitForTimeout(1000);
+  await page.evaluate(() => scrollTo(0, 2300));
+  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('header a[href="/resume"]')!.click();
+    const t = setInterval(() => {
+      if (location.pathname !== "/resume") return;
+      clearInterval(t);
+      setTimeout(() => history.back(), 100);
+    }, 5);
+  });
+  await page.waitForTimeout(3000);
+  await expect(page).toHaveURL(/\/cs/);
+  expect(Math.abs((await y()) - 2300)).toBeLessThan(30);
 });
