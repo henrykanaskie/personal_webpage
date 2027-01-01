@@ -30,12 +30,13 @@ function problems(roles) {
 }
 
 test("no role is both current and over", () => {
+  assert.equal(ROLES.filter((r) => r.current).length, 1, "exactly one role should be `current: true`");
   assert.deepEqual(problems(ROLES), []);
   assert.ok(roleDates(CURRENT_ROLE).endsWith("Present"));
 });
 
 test("the check notices a role left current after it ended", () => {
-  const stale = ROLES.map((r) => (r.current ? { ...r, end: "Jun 2026" } : r));
+  const stale = ROLES.map((r) => (r.current ? { ...r, end: r.start } : r));
   assert.deepEqual(problems(stale), [`${CURRENT_ROLE.id} is current but has an end date`]);
 });
 

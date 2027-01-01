@@ -1,13 +1,13 @@
 // ─── Facts about Henry ──────────────────────────────────────────────────────
 // Every page reads these, so changing a job, a date or a degree here changes it
-// everywhere: /cs, /resume, search text and the structured data.
+// everywhere: /cs, /resume, search text and the data for search engines (app/layout.tsx).
 
 export const NAME = "Henry Kanaskie";
 export const LOCATION = "Corvallis, Oregon";
 
 /** One sentence: what he does and what he's looking for. */
 export const HEADLINE =
-  "I'm a graduate researcher applying machine learning to electric propulsion and plasma treatment, and I'm seeking machine learning roles in robotics and medicine.";
+  "I'm a graduate researcher applying machine learning to electric propulsion and plasma medicine, and I'm seeking machine learning roles in robotics and medicine.";
 
 /** What he is, in a few words, for the home page. */
 export const ROLE_LINE = "Machine learning researcher at Oregon State";
@@ -44,7 +44,7 @@ export const ROLES: Role[] = [
     location: "Corvallis, OR",
     stack: ["Python", "MATLAB", "OR-Tools"],
     story:
-      "I apply machine learning and signal processing to electric thrusters and plasma-based medicine. I have built data pipelines that extract thruster health information from noisy sensors, engineered features for a cancer-focused treatment model, and developed the optimization solver that became my honors thesis.",
+      "I apply machine learning and signal processing to electric thrusters and plasma-based medicine. I have built data pipelines that extract thruster health information from noisy sensors, engineered features for a cancer-focused treatment model, and developed the optimization solver that became my honors thesis. I joined as an undergraduate and have continued as a graduate researcher since June 2026.",
     bullets: [
       "Developed a constraint solver with Google OR-Tools that selects matching-network capacitors from parts in stock, replacing manual selection. This became my honors thesis.",
       "Built a Python pipeline that extracts thruster health data from noisy sensor signals.",
@@ -90,9 +90,9 @@ export const ROLES: Role[] = [
     location: "Corvallis, OR",
     stack: ["VHDL", "FPGA", "Moku"],
     story:
-      "I developed FPGA-based signal processing in VHDL that gave the lab its first nano-ampere measurements from micro-scale sensors. I also verified the designs in simulation and used hardware-in-the-loop testing to improve sensor stability.",
+      "I developed FPGA-based signal processing in VHDL that gave the lab its first nanoampere measurements from micro-scale sensors. I also verified the designs in simulation and used hardware-in-the-loop testing to improve sensor stability.",
     bullets: [
-      "Developed VHDL modules for FPGA-based signal processing that gave the lab its first nano-ampere measurements.",
+      "Developed VHDL modules for FPGA-based signal processing that gave the lab its first nanoampere measurements.",
       "Integrated artificial damping through hardware-in-the-loop testing with Moku instruments to improve sensor stability.",
       "Wrote VHDL testbenches to verify signal responses in simulation.",
     ],
@@ -114,7 +114,7 @@ export const EDUCATION = {
   earlier: {
     degree: "Honors B.S. Computer Science",
     timeline: "Sep 2022 - Jun 2026",
-    thesis: "Choosing capacitors with constraint programming, with uncertainty analysis. Defended May 2026.",
+    thesis: "Choosing capacitors with constraint programming and uncertainty analysis. Defended May 2026.",
   },
   gpa: "3.95 / 4.0",
   coursework: ["Data Structures & Algorithms", "Databases", "Software Engineering", "Artificial Intelligence", "Machine Learning", "Deep Learning"],
