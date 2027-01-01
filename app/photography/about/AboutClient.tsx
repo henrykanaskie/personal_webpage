@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { EMAIL } from "@/lib/site";
 import { LOCATION } from "@/lib/profile";
-import FadeImage from "@/components/photo/FadeImage";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { useIsDark } from "@/hooks/useIsDark";
 import { useContact } from "@/components/ContactProvider";
@@ -88,10 +88,7 @@ export default function AboutClient() {
           alignItems: "center",
         }}
       >
-        <motion.figure
-          initial={{ opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, ease: EASE_OUT }}
+        <figure
           style={{ margin: 0, justifySelf: "center", width: "min(100%, 420px)", position: "relative", padding: 14 }}
         >
           {/* Viewfinder brackets around the portrait */}
@@ -126,12 +123,12 @@ export default function AboutClient() {
             }}
           >
             <div style={{ position: "absolute", inset: 0 }}>
-              <FadeImage
+              <Image // no fade: it is the page's main picture, and a fade waits for the scripts
                 src="/photography/photo_profile/IMG_8692.jpeg"
                 alt="Henry Kanaskie"
                 fill
                 priority
-                sizes="(min-width: 768px) 420px, 90vw"
+                sizes="(min-width: 768px) 420px, 70vw" // drawn at 84vw: a step smaller, which a phone screen hides
                 style={{ objectFit: "cover" }}
               />
             </div>
@@ -139,7 +136,7 @@ export default function AboutClient() {
           <figcaption style={{ ...MONO, fontSize: 11, color: t.sub, marginTop: 14 }}>
             <span>Based in {LOCATION}</span>
           </figcaption>
-        </motion.figure>
+        </figure>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
