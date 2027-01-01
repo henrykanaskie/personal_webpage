@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { RESUME_PDF_FROM } from "../../lib/site";
 
 // What a visitor can do, whatever the words say. Email never leaves the
 // browser here: /api/contact is answered by the test.
@@ -53,13 +54,32 @@ test("the contact form checks its fields, then sends", async ({ page }) => {
   expect(sent[0]).toMatchObject(message);
 });
 
-test("the resume opens over the page and Escape closes it", async ({ page }) => {
+test("the Resume button leads to the current resume", async ({ page }) => {
   await page.goto("/cs");
+  if (RESUME_PDF_FROM) {
+    await page.locator("#about").getByRole("link", { name: "Resume", exact: true }).click();
+    await expect(page).toHaveURL("/resume");
+    return;
+  }
   await page.getByRole("button", { name: "Resume", exact: true }).first().click();
   const resume = page.getByRole("dialog", { name: "Resume" });
   await expect(resume.getByRole("link", { name: "Download PDF" })).toHaveAttribute("href", /\.pdf$/);
   await page.keyboard.press("Escape");
   await expect(resume).toHaveCount(0);
+});
+
+test("a pop-up's close button takes a real click at every laptop size", async ({ page }) => {
+  for (const [width, height] of [[1280, 620], [1280, 720], [1440, 900], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/cs");
+    for (const [open, label] of [["Email", "Send a message"], ["Try it", "Try the capacitor solver"]]) {
+      await page.getByRole("button", { name: open }).first().click();
+      const dialog = page.getByRole("dialog", { name: label });
+      const box = (await dialog.getByRole("button", { name: "Close" }).boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(dialog, `${label} at ${width}x${height}`).toHaveCount(0);
+    }
+  }
 });
 
 test("the gallery's menu opens a chapter, and a photo opens and closes", async ({ page }) => {
@@ -114,3 +134,83 @@ for (const [what, answer, says] of [
     await page.getByRole("button", { name: "Email" }).first().click();
     await expect(form.locator("#message-message")).toHaveValue(message.message);
   });
+
+test("a photo opened while the page is still scrolling keeps its own controls", async ({ page }) => {
+  await page.goto("/photography/astrophotography");
+  await page.evaluate(() => window.scrollTo({ top: 900, behavior: "instant" }));
+  await page.waitForTimeout(400);
+  await page.getByRole("button", { name: /^Open / }).nth(3).click();
+  // the end of a flick upwards
+  await page.evaluate(async () => {
+    for (let i = 0; i < 8; i++) {
+      window.scrollBy({ top: -12, behavior: "instant" });
+      await new Promise(requestAnimationFrame);
+    }
+  });
+  const close = page.getByRole("dialog").getByRole("button", { name: "Close photo" });
+  await page.waitForTimeout(600);
+  const box = (await close.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("the Andromeda photo says how it was taken, from its own file", async ({ page }) => {
+  await page.goto("/photography/astrophotography");
+  await expect(page.getByText("49 × 4 s, f/2.8, ISO 16000, 287 mm")).toBeVisible();
+});
+
+test("leaving /cs in the middle of a scroll still shows the next page", async ({ page }) => {
+  test.setTimeout(60_000);
+  for (let i = 0; i < 4; i++) {
+    await page.goto("/resume");
+    await page.waitForTimeout(500);
+    await page.locator("header").getByRole("link", { name: "About", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Henry Kanaskie" })).toBeVisible();
+    await page.waitForTimeout(1500);
+    for (let k = 0; k < 3; k++) {
+      await page.keyboard.press("PageDown");
+      await page.waitForTimeout(150);
+    }
+    await page.goBack();
+    await expect(page.locator("main h1")).toHaveText("Resume", { timeout: 3000 });
+  }
+});
+
+test("a message that fails after its form was closed says so", async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((r) => (answer = r));
+  await page.route("**/api/contact", async (route) => {
+    await held;
+    await route.fulfill({ status: 502, json: { error: "The message didn't go through." } });
+  });
+  await page.goto("/cs");
+  await page.getByRole("button", { name: "Email" }).first().click();
+  const form = await fillMessage(page);
+  await form.getByRole("button", { name: "Send" }).click();
+  await expect(form.locator("#message-message")).toHaveAttribute("readonly");
+  await page.keyboard.press("Escape");
+  await expect(form).toHaveCount(0);
+  answer();
+  await expect(page.getByText("Your message didn't go through.")).toBeVisible();
+  await page.getByRole("button", { name: "Open it again" }).click();
+  await expect(form.locator("#message-message")).toHaveValue(message.message);
+  await expect(form.getByText(/didn't go through/).first()).toBeVisible();
+});
+
+test("the header fits at every width that shows it", async ({ page }) => {
+  for (const width of [768, 820, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/cs");
+    const box = (await page.locator("header").getByRole("button", { name: "Toggle dark mode" }).boundingBox())!;
+    expect(box.x + box.width, `${width}`).toBeLessThanOrEqual(width);
+  }
+});
+
+test("the gallery's two ways in are on the first screen, however short it is", async ({ page }) => {
+  for (const [width, height] of [[1280, 720], [820, 1180], [390, 664], [667, 375], [640, 400], [320, 256]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/photography");
+    const box = (await page.getByRole("link", { name: /^See all \d+ photos/ }).boundingBox())!;
+    expect(box.y + box.height, `${width}x${height}`).toBeLessThanOrEqual(height);
+  }
+});
