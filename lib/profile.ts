@@ -76,9 +76,9 @@ export const ROLES: Role[] = [
     location: "Portland, OR",
     stack: ["C", "C++", "Python", "React", "Flask", "SQL"],
     story:
-      "I developed software for counter-drone systems. I refactored embedded C and C++ into reusable modules, improved the Python test framework, and built a React and Flask control interface that reduced an operator workflow from over three minutes to under 30 seconds.",
+      "I developed software for counter-drone systems. I refactored embedded C and C++ into reusable modules, improved the Python test framework, and built a React and Flask control interface that replaced an operator workflow of more than three minutes and cut test-run response time to under 30 seconds.",
     bullets: [
-      "Built a React and Flask interface for real-time control of power, tracking, movement, and logging, reducing an operator workflow from over three minutes to under 30 seconds.",
+      "Built a React and Flask interface for real-time control of power, tracking, movement, and logging. It replaced an operator workflow of more than three minutes and cut test-run response time to under 30 seconds.",
       "Refactored embedded C and C++ for counter-drone systems into modules that can be reused across products.",
       "Restructured the Python test framework to reduce manual intervention.",
     ],

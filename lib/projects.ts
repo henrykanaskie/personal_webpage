@@ -36,7 +36,7 @@ export const PROJECTS: Project[] = [
   {
     id: "capacitor-matching",
     title: "Capacitor Matching Network Solver",
-    context: "Honors thesis, defended May 2026",
+    context: "My honors thesis, defended May 2026",
     line: "An optimization solver that selects capacitors for a plasma system's matching network from the parts a lab has in stock.",
     about:
       "I developed this solver for my honors thesis. A matching network delivers power to a plasma instead of reflecting it, but the capacitance it needs is rarely sold as one part. The solver combines four parts to reach the target while keeping the network balanced. It replaced manual selection.",
@@ -44,7 +44,7 @@ export const PROJECTS: Project[] = [
     drawing: "capMatch",
     picture: "/projects/cap-match-net.webp",
     pictureAlt: "The solver's report in a terminal: the four capacitors it chose, the target, and an error of 0.06 pF.",
-    pictureNote: "Run with the demo's parts",
+    pictureNote: "Real run, output shortened",
     repo: "https://github.com/henrykanaskie/Cap_Match_Net",
     demo: "capacitors",
   },
@@ -67,18 +67,19 @@ export const PROJECTS: Project[] = [
     context: "Built through the NeetCode machine learning course",
     line: "A small language model in PyTorch, with attention, transformer blocks, and a training loop on Shakespeare.",
     about:
-      "I built the model through a course, on top of PyTorch's own layers, to understand how a transformer works. The course version rounds its output, which stops it from learning, so the repository also has a version that trains.",
+      "I took the course to understand how a transformer works, and it supplied some of the code. I assembled the model from PyTorch's own layers, wrote its training loop, and wrote attention and the transformer block as separate exercises. The course version rounds its output, which stops it from learning, so the repository also has a version that trains.",
     stack: ["Python", "PyTorch"],
     drawing: "gptScratch",
     picture: "/projects/gpt-scratch.webp",
     pictureAlt: "Shakespeare-like text the model wrote after 3,000 training steps, beside its training and validation loss.",
+    pictureNote: "A real run, redrawn",
     repo: "https://github.com/henrykanaskie/gpt-scratch",
   },
   {
     id: "research-brain",
     title: "Research Brain: A Paper Library",
     line: "A local library for research papers with highlights, notes, search, and a map of related work.",
-    about: "The library is stored on my computer, and an AI model is sent passages from it only when I ask it to. A browser extension saves them, and the library connects each one to related work and to my notes.",
+    about: "The library is stored on my computer, and an AI model is sent passages from it only when I ask it to. A browser extension saves papers, and the library connects each one to related work and to my notes.",
     stack: ["Python", "Chrome extension"],
     drawing: "researchBrain",
     picture: "/projects/research-brain.webp",
@@ -101,7 +102,7 @@ export const PROJECTS: Project[] = [
   {
     id: "pollinator-explorer",
     title: "Oregon Pollinator Explorer",
-    context: "Data loading and part of the recommendation model, on a team of five",
+    context: "Parts of the recommendation model and data loading, on a team of five",
     line: "A web app that recommends plants to support native bees in each Oregon county, built on Oregon Bee Atlas data.",
     about:
       "The app uses records of which bees visit which plants to suggest species for habitat restoration. I was one of five Oregon State students who built it, and I worked on parts of the recommendation model and how its data is loaded.",
@@ -167,7 +168,8 @@ export const PROJECTS: Project[] = [
     drawing: "nn",
     drawingSize: 48,
     picture: "/projects/emnist.webp",
-    pictureAlt: "Handwritten characters with the label the network gave each, and examples of letters and digits that share a shape.",
+    pictureAlt: "Handwritten digits and letters that share a shape, such as 0, O and o, each with its label.",
+    pictureNote: "Drawn with characters from the dataset",
     repo: "https://github.com/henrykanaskie/emnist",
   },
   {
@@ -181,6 +183,7 @@ export const PROJECTS: Project[] = [
     drawingSize: 50,
     picture: "/projects/smallsh.webp",
     pictureAlt: "A session in the shell, with its colon prompt.",
+    pictureNote: "Session redrawn",
     repo: "https://github.com/henrykanaskie/small-shell",
   },
   {
