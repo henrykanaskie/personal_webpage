@@ -31,8 +31,10 @@ test("a card's bubbles say more and link out", async ({ page }) => {
   const robot = PROJECTS.slice(0, LEAD).find((p) => !p.repo)!;
   await page.getByRole("button", { name: `About ${first.title}` }).click();
   await expect(page.getByText(first.about)).toBeVisible();
-  await page.getByRole("button", { name: `Links for ${first.title}` }).click();
   await expect(page.getByRole("link", { name: `GitHub: ${first.title}` })).toHaveAttribute("href", first.repo!);
+  const both = PROJECTS.find((p) => p.site)!;
+  await page.getByRole("button", { name: `Links for ${both.title}` }).click();
+  await expect(page.getByRole("link", { name: `Live Site: ${both.title}` })).toHaveAttribute("href", both.site!);
   await page.getByRole("button", { name: `About ${robot.title}` }).click();
   await expect(page.getByText("The code is private.")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -58,11 +60,14 @@ test("cards side by side line up", async ({ page }) => {
 
 test("opening a card's bubble leaves the card beside it alone", async ({ page }) => {
   await page.goto("/cs#capacitor-matching");
-  await page.waitForTimeout(1500);
   const beside = page.locator("#trashbot [data-card]");
+  const atRest = () => beside.evaluate((el) => getComputedStyle(el).transform); // measured once it has finished arriving
+  await page.waitForTimeout(1500);
+  await expect.poll(atRest).toBe("none");
   const before = (await beside.boundingBox())!.height;
   await page.getByRole("button", { name: "About Capacitor Matching" }).click();
   await page.waitForTimeout(1500);
+  await expect.poll(atRest).toBe("none");
   expect(Math.abs((await beside.boundingBox())!.height - before)).toBeLessThan(2);
 });
 
@@ -75,13 +80,24 @@ test("cards that are put away leave nothing on the page", async ({ page }) => {
   const clip = { x: 240, y: 20, width: 420, height: 60 };
   await page.addStyleTag({ content: "[data-furniture], header { visibility: hidden !important }" });
   await page.waitForTimeout(600);
-  const withThem = await page.screenshot({ clip });
+  // the picture once the page is at rest: two in a row the same
+  const atRest = async () => {
+    let last = await page.screenshot({ clip });
+    await expect(async () => {
+      const next = await page.screenshot({ clip });
+      const same = next.equals(last);
+      last = next;
+      expect(same).toBe(true);
+    }).toPass({ intervals: [300], timeout: 10000 });
+    return last;
+  };
+  const withThem = await atRest();
   await page.evaluate(() => document.querySelector(".more-projects > :not(summary)")!.remove());
   await page.mouse.wheel(0, 1);
   await page.waitForTimeout(800);
   await page.mouse.wheel(0, -1);
   await page.waitForTimeout(800);
-  expect(withThem.equals(await page.screenshot({ clip }))).toBe(true);
+  expect(withThem.equals(await atRest())).toBe(true);
 });
 
 test("the capacitor demo opens from its card and solves, by keyboard too", async ({ page }) => {
@@ -204,6 +220,59 @@ test("Back returns to the same place on a long page", async ({ page }) => {
   expect(await page.evaluate(() => scrollY)).toBe(0);
   await page.goBack();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(before);
+});
+
+test("Back returns to the same place when the page was scrolled before its scripts arrived", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route("**/_next/static/**/*.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/photography/all", { waitUntil: "commit" });
+  await page.locator("main img, img").nth(12).waitFor({ state: "attached" });
+  await page.mouse.wheel(0, 1500);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(1500);
+  release();
+  await page.waitForLoadState("networkidle");
+  await page.locator("header a[href='/photography/about']").first().dispatchEvent("click");
+  await expect(page.getByRole("heading", { name: "Photographer" })).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(1500);
+});
+
+test("a reload keeps the reader's place", async ({ page }) => {
+  for (const path of ["/resume", "/photography/all"]) {
+    await page.goto(path);
+    await page.mouse.wheel(0, 900);
+    await expect.poll(() => page.evaluate(() => scrollY), path).toBe(900);
+    await page.reload();
+    await expect.poll(() => page.evaluate(() => scrollY), path).toBe(900);
+  }
+});
+
+test("Back goes between chapters within All photos", async ({ page }) => {
+  await page.goto("/photography/all");
+  const y = () => page.evaluate(() => Math.round(scrollY));
+  const go = async (name: string) => {
+    await page.locator("main a[href*='#']", { hasText: name }).first().dispatchEvent("click");
+    await page.waitForTimeout(1500);
+    return y();
+  };
+  const astro = await go("Astrophotography");
+  const auto = await go("Automotive");
+  expect(auto).toBeGreaterThan(astro + 200);
+  await page.goBack();
+  await expect.poll(y).toBe(astro);
+  await page.goBack();
+  await expect.poll(y).toBe(0);
+  // and the link still leads to its chapter, not to wherever the reader last was there
+  await go("Astrophotography");
+  await page.mouse.wheel(0, 700);
+  await page.waitForTimeout(500);
+  await go("Automotive");
+  expect(await go("Astrophotography")).toBe(astro);
 });
 
 test("on paper: every project, no buttons and no index", async ({ page }) => {
