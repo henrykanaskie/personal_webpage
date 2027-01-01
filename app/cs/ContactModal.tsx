@@ -22,7 +22,8 @@ export default function ContactModal({
   onClose: () => void;
 }) {
   const isDark = useIsDark();
-  const { values, update, status, error, fieldErrors, focused, fieldProps, honeypotProps, announcement, submit, emailInstead } = form;
+  const { values, update, status, error, fieldErrors, focused, fieldProps, honeypotProps, announcement, submit, emailInstead, sentRef } = form;
+  const sending = status === "sending";
 
   const fieldStyle = (field: ContactField): React.CSSProperties => ({
     backgroundColor: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.02)",
@@ -113,7 +114,9 @@ export default function ContactModal({
         {status === "sent" ? (
           <span className="relative inline-block">
             <p
-              className="text-center py-2 bg-clip-text text-transparent"
+              ref={sentRef}
+              tabIndex={-1}
+              className="outline-none text-center py-2 bg-clip-text text-transparent"
               style={{
                 WebkitBackgroundClip: "text",
                 backgroundImage: isDark
@@ -129,10 +132,10 @@ export default function ContactModal({
         ) : (
           <button
             type="submit"
-            disabled={status === "sending"}
-            className={`${spill("wide")} mt-2 w-full py-3 rounded-full cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
+            aria-disabled={sending}
+            className={`${spill("wide")} mt-2 w-full py-3 rounded-full cursor-pointer aria-disabled:opacity-50 aria-disabled:cursor-not-allowed`}
           >
-            <span style={{ fontSize: "0.95rem", fontWeight: 700 }}>{status === "sending" ? "Sending..." : "Send"}</span>
+            <span style={{ fontSize: "0.95rem", fontWeight: 700 }}>{sending ? "Sending..." : "Send"}</span>
           </button>
         )}
         <p className="m-0 text-center" style={{ fontSize: "0.9rem", color: "var(--ink-2)" }}>

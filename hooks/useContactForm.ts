@@ -56,10 +56,30 @@ export function useContactForm() {
       });
   };
 
+  // An outcome that arrived while the form was closed is kept until it has been seen
+  const open = useRef(true);
+  const [missed, setMissed] = useState(false);
+  const settle = (s: "sent" | "error") => {
+    setStatus(s);
+    if (!open.current) setMissed(true);
+  };
+
   const begin = () => {
-    setStatus((s) => (s === "sending" ? s : "idle")); // one still on its way isn't sent again
+    open.current = true;
+    if (!missed) setStatus((s) => (s === "sending" ? s : "idle")); // one still on its way isn't sent again
+    setMissed(false);
     setFieldErrors({});
     openedAt.current = performance.now();
+  };
+
+  // The Send button goes once the message has: keyboard focus moves to the news instead of nowhere
+  const sentRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (status === "sent") sentRef.current?.focus();
+  }, [status]);
+
+  const end = () => {
+    open.current = false;
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -83,15 +103,15 @@ export function useContactForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setStatus("error");
+        settle("error");
         setError(data.error || FAILED);
         return;
       }
-      setStatus("sent");
+      settle("sent");
       setValues(EMPTY_CONTACT);
       keep(null);
     } catch {
-      setStatus("error");
+      settle("error");
       setError(navigator.onLine ? FAILED : "You seem to be offline. Your message is still here, so try again once you're connected.");
     }
   };
@@ -114,6 +134,7 @@ export function useContactForm() {
   /** What every field shares: its name, its error said with it, and its focus. */
   const fieldProps = (field: ContactField) => ({
     name: field,
+    readOnly: status === "sending", // what is typed while it goes would be lost
     autoComplete: field === "name" || field === "email" ? field : "off",
     "aria-invalid": !!fieldErrors[field],
     "aria-describedby": fieldErrors[field] ? `${field}-error` : undefined,
@@ -127,5 +148,5 @@ export function useContactForm() {
   /** Opens the visitor's own mail app with what they've written so far. */
   const emailInstead = `${LINKS.email}?subject=${encodeURIComponent(values.subject)}&body=${encodeURIComponent(values.message)}`;
 
-  return { emailInstead, values, update, status, setStatus, error, fieldErrors, focused, fieldProps, honeypotProps, announcement, begin, submit };
+  return { emailInstead, values, update, status, setStatus, sentRef, missed, dismiss: () => setMissed(false), error, fieldErrors, focused, fieldProps, honeypotProps, announcement, begin, end, submit };
 }

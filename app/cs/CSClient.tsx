@@ -204,7 +204,31 @@ export default function CSClient() {
 
       <ContactButtons onEmail={openEmail} onResume={() => setResumeOpen(true)} className="justify-center px-4 pb-24" />
       {resumeOpen && <ResumeModal onClose={() => setResumeOpen(false)} />}
-      {emailOpen && <ContactModal form={contact} onClose={() => setEmailOpen(false)} />}
+      {emailOpen && (
+        <ContactModal
+          form={contact}
+          onClose={() => {
+            contact.end();
+            setEmailOpen(false);
+          }}
+        />
+      )}
+      {/* How a message went, when its form was closed before it was known */}
+      <div role="status" className="fixed bottom-4 left-4 right-4 z-[60] flex justify-center pointer-events-none">
+        {contact.missed && (
+          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-1 rounded-2xl border px-5 py-3" style={{ background: "var(--paper)", color: "var(--ink)", borderColor: "var(--ink-3)" }}>
+            <span>{contact.status === "sent" ? "Your message was sent." : "Your message didn't go through."}</span>
+            {contact.status === "error" && (
+              <button type="button" onClick={openEmail} className="underline underline-offset-4 py-1 cursor-pointer">
+                Open it again
+              </button>
+            )}
+            <button type="button" onClick={contact.dismiss} className="underline underline-offset-4 py-1 cursor-pointer">
+              Dismiss
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

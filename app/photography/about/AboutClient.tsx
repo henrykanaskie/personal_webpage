@@ -39,7 +39,7 @@ export default function AboutClient() {
   const isDark = useIsDark();
   const t = photoTheme(isDark);
 
-  const { values, update, status, setStatus, error, fieldErrors, focused, fieldProps, honeypotProps, announcement, submit, emailInstead } = useContactForm();
+  const { values, update, status, setStatus, error, fieldErrors, focused, fieldProps, honeypotProps, announcement, submit, emailInstead, sentRef } = useContactForm();
 
   const errorColor = isDark ? "rgb(255,150,150)" : "rgb(185,50,55)";
   const fieldStyle = (field: ContactField): React.CSSProperties => ({
@@ -129,9 +129,8 @@ export default function AboutClient() {
               />
             </div>
           </div>
-          <figcaption style={{ ...MONO, fontSize: 11, color: t.faint, display: "flex", justifyContent: "space-between", marginTop: 14 }}>
-            <span style={{ color: "rgb(90, 200, 130)" }}>● AF-C</span>
-            <span>{LOCATION}</span>
+          <figcaption style={{ ...MONO, fontSize: 11, color: t.sub, marginTop: 14 }}>
+            <span>Based in {LOCATION}</span>
           </figcaption>
         </motion.figure>
 
@@ -322,7 +321,7 @@ export default function AboutClient() {
 
           {status === "sent" ? (
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
-              <p style={{ margin: 0, fontSize: 15, color: isDark ? "rgb(150, 215, 175)" : "rgb(40, 125, 80)" }}>
+              <p ref={sentRef} tabIndex={-1} style={{ margin: 0, outline: "none", fontSize: 15, color: isDark ? "rgb(150, 215, 175)" : "rgb(40, 125, 80)" }}>
                 Message sent. I&apos;ll reply soon.
               </p>
               <button
@@ -345,7 +344,7 @@ export default function AboutClient() {
           ) : (
             <button
               type="submit"
-              disabled={status === "sending"}
+              aria-disabled={status === "sending"}
               style={{
                 ...MONO,
                 alignSelf: "flex-start",
