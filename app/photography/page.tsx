@@ -4,7 +4,7 @@ import PhotoGalleryClient from "./PhotoGalleryClient";
 
 export const metadata: Metadata = {
   title: "Photography",
-  description: "Photographs by Henry Kanaskie: portraits, landscapes, the night sky, streets and cars.",
+  description: "Photographs by Henry Kanaskie: portraits, landscapes, the night sky, streets, and cars.",
 };
 
 export const dynamic = "force-static";

@@ -19,7 +19,10 @@ export interface PhotoEntry {
   src: string;
   ratio: string;
   angle: number;
-  alt?: string;
+  /** What's in the frame, from captions.json */
+  alt: string;
+  /** The story behind it, in Henry's words, from captions.json. Most have none. */
+  story?: string;
   /** Intrinsic pixel size */
   width: number;
   height: number;

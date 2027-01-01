@@ -14,6 +14,9 @@ import { divePrint, diveTitle } from "./dive";
 const FAR = 5600; // anything further than this is lost in the dark
 const PASS = 1500; // within this distance prints start swinging aside
 const ARRIVE = 760; // how far in front of a station the camera stops when you jump to it
+const INTRO_Z = 560; // where the opening title hangs
+const FLY_IN = 1500; // how far back the page opens (.flight-intro in globals.css starts the title there)
+const LOAD_AHEAD = 4200; // photos further off than this wait to be downloaded
 const SCROLL_PER_UNIT = 0.34; // page px of scroll per world unit travelled
 
 type Plane =
@@ -72,6 +75,8 @@ export default function DepthWorld({
   const fillRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(0);
+  // How deep into the flight photos have been asked for; grows as the camera moves
+  const [loadTo, setLoadTo] = useState(LOAD_AHEAD);
   const [active, setActive] = useState(-1);
   const [hoverStop, setHoverStop] = useState<number | null>(null);
   const [hoverStation, setHoverStation] = useState<number | null>(null);
@@ -96,7 +101,7 @@ export default function DepthWorld({
 
   const { planes, items, stops, depth } = useMemo(() => {
     const rand = rng(20240518);
-    const planes: Plane[] = [{ kind: "intro", z: 560 }];
+    const planes: Plane[] = [{ kind: "intro", z: INTRO_Z }];
     const items: LightboxItem[] = [];
     const stops: Stop[] = [];
     let z = 2100;
@@ -223,11 +228,12 @@ export default function DepthWorld({
     // The page opens by flying in from further back
     const introStart = performance.now();
     const INTRO = reduceMotion ? 0 : 2200;
-    let camZ = progress() * depth - (reduceMotion ? 0 : 1500);
+    let camZ = progress() * depth - (reduceMotion ? 0 : FLY_IN);
     let velocity = 0;
     const look = { x: 0, y: 0 };
     const lookTarget = { x: 0, y: 0 };
     let lastNear = -1;
+    let asked = LOAD_AHEAD;
     let lastActive = -2;
     const clock = frameClock();
 
@@ -240,7 +246,7 @@ export default function DepthWorld({
       raf = requestAnimationFrame(tick);
       const dt = clock(now);
       const intro = INTRO ? Math.min(1, (now - introStart) / INTRO) : 1;
-      const introOffset = -1500 * Math.pow(1 - intro, 3);
+      const introOffset = -FLY_IN * Math.pow(1 - intro, 3);
       const target = progress() * depth + introOffset;
       const prev = camZ;
       const dv = diveRef.current;
@@ -363,6 +369,10 @@ export default function DepthWorld({
           bestIdx = p.archiveIndex;
         }
       }
+      if (camZ + LOAD_AHEAD > asked) {
+        asked = camZ + LOAD_AHEAD * 1.3;
+        setLoadTo(asked);
+      }
       if (bestIdx !== lastNear) {
         lastNear = bestIdx;
         setNear(bestIdx);
@@ -376,7 +386,11 @@ export default function DepthWorld({
         setActive(current);
       }
       if (fillRef.current) fillRef.current.style.transform = `scaleY(${Math.min(1, Math.max(0, camZ / depth)).toFixed(4)})`;
-      if (cueRef.current) cueRef.current.style.opacity = String(Math.max(0, 1 - Math.max(0, camZ) / 400));
+      if (cueRef.current) {
+        const shown = Math.max(0, 1 - Math.max(0, camZ) / 400);
+        cueRef.current.style.opacity = String(shown);
+        cueRef.current.style.visibility = shown ? "visible" : "hidden";
+      }
     };
 
     const io = new IntersectionObserver(([entry]) => {
@@ -392,6 +406,7 @@ export default function DepthWorld({
     };
   }, [planes, stops, depth, reduceMotion, router]);
 
+  const total = sections.reduce((n, s) => n + s.photos.length, 0);
   const nearItem = items[near];
   const glow = nearItem ? rgbTriplet(nearItem.photo.palette[1] ?? nearItem.photo.color) : "120,120,160";
   const printBorder = isDark ? "#ebe7e0" : "#fffdf9";
@@ -454,9 +469,11 @@ export default function DepthWorld({
                   <div
                     key="intro"
                     ref={ref}
-                    style={{ ...plane, textAlign: isMobile ? "center" : "left", pointerEvents: "none", textShadow: halo }}
+                    // In the page before any script runs, already where the fly-in starts
+                    className="flight-intro"
+                    style={{ position: "absolute", left: "50%", top: "50%", willChange: "transform, opacity", pointerEvents: "none", textShadow: halo }}
                   >
-                    <div style={{ ...mono, fontSize: "clamp(9px, 1vw, 11px)", color: t.sub, marginBottom: 18 }}>Henry Kanaskie</div>
+                    <div style={{ ...mono, fontSize: "clamp(12px, 1vw, 14px)", color: t.sub, marginBottom: 18 }}>Henry Kanaskie</div>
                     <h1
                       style={{
                         margin: 0,
@@ -527,7 +544,7 @@ export default function DepthWorld({
                       <span
                         style={{
                           ...mono,
-                          fontSize: 10,
+                          fontSize: 11,
                           padding: "10px 18px",
                           borderRadius: 999,
                           border: `1px solid ${hoverStation === p.stop ? t.ink : t.rule}`,
@@ -592,7 +609,7 @@ export default function DepthWorld({
                         background: p.item.photo.color,
                       }}
                     >
-                      <FadeImage src={p.item.photo.src} alt="" fill sizes="(min-width: 768px) 28vw, 56vw" style={{ objectFit: "cover" }} />
+                      {p.z < loadTo && <FadeImage src={p.item.photo.src} alt="" fill sizes="(min-width: 768px) 28vw, 56vw" style={{ objectFit: "cover" }} />}
                     </span>
                   </button>
                   {/* Where a click on this print goes, written under it like a caption */}
@@ -604,7 +621,7 @@ export default function DepthWorld({
                       left: 0,
                       top: "100%",
                       marginTop: 10,
-                      fontSize: 10,
+                      fontSize: 11,
                       color: t.ink,
                       whiteSpace: "nowrap",
                       pointerEvents: "none",
@@ -683,7 +700,7 @@ export default function DepthWorld({
                 <span
                   style={{
                     ...mono,
-                    fontSize: 9,
+                    fontSize: 11,
                     whiteSpace: "nowrap",
                     // Out of the button's box: in flow, the label widened the button's tap area into a
                     // strip over the scene on phones, which caught taps meant for prints
@@ -703,22 +720,34 @@ export default function DepthWorld({
           })}
         </nav>
 
-        {/* First-screen cue; disappears as soon as the flight starts */}
+        {/* First-screen cue: both ways in. It goes as soon as the flight starts, and can't be clicked once it has. */}
         <div
           ref={cueRef}
-          aria-hidden
           style={{
-            ...mono,
             position: "absolute",
-            left: "50%",
-            bottom: "calc(clamp(20px, 4vh, 40px) + env(safe-area-inset-bottom))",
-            transform: "translateX(-50%)",
-            fontSize: 9,
-            color: t.sub,
-            pointerEvents: "none",
+            left: 0,
+            right: 0,
+            bottom: "calc(clamp(18px, 4vh, 40px) + env(safe-area-inset-bottom))",
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            alignItems: "center",
+            gap: "10px 22px",
+            fontSize: 16,
+            color: t.ink,
+            textShadow: halo,
           }}
         >
-          Scroll to fly
+          <button
+            type="button"
+            onClick={() => flyTo(0)}
+            style={{ font: "inherit", color: t.bg, background: t.ink, border: "none", borderRadius: 999, padding: "12px 22px", cursor: "pointer", textShadow: "none" }}
+          >
+            Scroll or tap to fly through
+          </button>
+          <Link href="/photography/all" style={{ color: "inherit", padding: "12px 4px", textDecoration: "underline", textUnderlineOffset: 5 }}>
+            See all {total} photos
+          </Link>
         </div>
       </div>
     </section>

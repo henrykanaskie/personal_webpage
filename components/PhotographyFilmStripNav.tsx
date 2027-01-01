@@ -8,6 +8,7 @@ import { photoTheme } from "@/components/photo/utils";
 const photoNavLinks: { name: string; href: string }[] = [
   { name: "About", href: "/photography/about" },
   { name: "Gallery", href: "/photography" },
+  { name: "All photos", href: "/photography/all" },
   { name: "Portraits", href: "/photography/portraits" },
   { name: "Nature", href: "/photography/nature" },
   { name: "Astro", href: "/photography/astrophotography" },

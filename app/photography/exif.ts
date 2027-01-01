@@ -70,7 +70,8 @@ export function parseExif(raw: Buffer | undefined): PhotoExif {
     const ptr = ifd0.get(TAG.exifPointer);
     const exif = typeof ptr === "number" ? readIfd(ptr) : new Map<number, Value>();
 
-    const str = (v: Value) => (typeof v === "string" && v ? v : undefined);
+    // A camera that can't tell which lens is on it writes "----"
+    const str = (v: Value) => (typeof v === "string" && /[a-z0-9]/i.test(v) ? v : undefined);
     const num = (v: Value) => (typeof v === "number" && isFinite(v) && v > 0 ? v : undefined);
 
     const make = str(ifd0.get(TAG.make));

@@ -8,7 +8,7 @@ import type { Section, PhotoEntry } from "../data";
 import DevelopTile from "@/components/photo/DevelopTile";
 import FadeImage from "@/components/photo/FadeImage";
 import Lightbox, { LightboxItem } from "@/components/photo/Lightbox";
-import { MONO, EASE_OUT, aspect, chapterTitleSize, chapterTitleStroke, coverSrc, photoTheme, preloadImage } from "@/components/photo/utils";
+import { MONO, EASE_OUT, aspect, chapterTitleSize, chapterTitleStroke, coverSrc, exposureLine, photoTheme, preloadImage } from "@/components/photo/utils";
 import { diveArriving } from "@/components/photo/dive";
 
 export interface ChapterLink {
@@ -126,10 +126,10 @@ export default function CategoryPageClient({ section, next }: { section: Section
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: EASE_OUT }}
-          style={{ ...MONO, fontSize: 9, color: t.sub, display: "flex", justifyContent: "space-between", alignItems: "center" }}
+          style={{ ...MONO, fontSize: 11, color: t.sub, display: "flex", justifyContent: "space-between", alignItems: "center" }}
         >
-          <Link href="/photography" style={{ color: t.sub, textDecoration: "none", display: "inline-flex", gap: 10, alignItems: "center" }}>
-            <span style={{ letterSpacing: 0, fontSize: 12 }}>←</span> All chapters
+          <Link href="/photography/all" style={{ color: t.sub, textDecoration: "none", display: "inline-flex", gap: 10, alignItems: "center" }}>
+            <span style={{ letterSpacing: 0, fontSize: 12 }}>←</span> All photos
           </Link>
         </motion.div>
 
@@ -233,6 +233,8 @@ export default function CategoryPageClient({ section, next }: { section: Section
                       alt={photo.alt ?? `${section.title} photograph ${i + 1}`}
                       isDark={isDark}
                       priority={i < 3}
+                      // For the night sky, how it was taken is half the picture
+                      caption={section.id === "astrophotography" ? exposureLine(photo.exif) : undefined}
                       onOpen={(rect) => setOpen({ index: i, origin: rect })}
                     />
                   );
@@ -242,7 +244,7 @@ export default function CategoryPageClient({ section, next }: { section: Section
           </div>
         ) : (
           <div style={{ textAlign: "center", padding: "12vh 0", color: t.sub }}>
-            <div style={{ ...MONO, fontSize: 9.5 }}>This roll is still in the developer</div>
+            <div style={{ ...MONO, fontSize: 11 }}>No photographs here yet</div>
             <div
               style={{
                 fontFamily: "var(--font-elevated)",
@@ -312,7 +314,7 @@ export default function CategoryPageClient({ section, next }: { section: Section
               pointerEvents: "none",
             }}
           >
-            <span style={{ ...MONO, fontSize: 9.5 }}>Next chapter · {next.num}</span>
+            <span style={{ ...MONO, fontSize: 11 }}>Next chapter · {next.num}</span>
             <span
               style={{
                 fontFamily: "var(--font-elevated)",

@@ -8,7 +8,7 @@ const ROOT = new URL("../public/photography/", import.meta.url);
 
 test("every chapter in the photography menu has photos", () => {
   const nav = readFileSync(new URL("../components/PhotographyFilmStripNav.tsx", import.meta.url), "utf8");
-  const linked = [...nav.matchAll(/href: "\/photography\/([\w-]+)"/g)].map((m) => m[1]).filter((id) => id !== "about");
+  const linked = [...nav.matchAll(/href: "\/photography\/([\w-]+)"/g)].map((m) => m[1]).filter((id) => id !== "about" && id !== "all");
   assert.ok(linked.length > 0);
   for (const id of linked) {
     const dir = new URL(`${SECTION_META.find((s) => s.id === id)?.dir}/`, ROOT);

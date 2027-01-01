@@ -96,6 +96,17 @@ export function formatFocal(mm?: number): string | undefined {
   return mm ? `${Math.round(mm)}mm` : undefined;
 }
 
+/** How a photo was taken, in one line, from what its file records: "20 s, f/2.8, ISO 400, 26 mm". */
+export function exposureLine({ shutter, aperture, iso, focal }: PhotoExif): string | undefined {
+  const parts = [
+    shutter && (shutter >= 1 ? `${Number(shutter.toFixed(1))} s` : `1/${Math.round(1 / shutter)} s`),
+    aperture && `f/${Number(aperture.toFixed(1))}`,
+    iso && `ISO ${iso}`,
+    focal && `${Math.round(focal)} mm`,
+  ].filter(Boolean);
+  return parts.length ? parts.join(", ") : undefined;
+}
+
 /** "#rrggbb" to "r,g,b" for use inside rgba(). */
 export function rgbTriplet(hex: string): string {
   const n = parseInt(hex.slice(1), 16);

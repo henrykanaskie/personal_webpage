@@ -16,12 +16,15 @@ export default function DevelopTile({
   alt,
   isDark,
   priority,
+  caption,
   onOpen,
 }: {
   photo: PhotoEntry;
   alt: string;
   isDark: boolean;
   priority?: boolean;
+  /** A line under the print */
+  caption?: string;
   onOpen: (rect: DOMRect) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -107,6 +110,7 @@ export default function DevelopTile({
           }}
         />
       </motion.div>
+      {caption && <p style={{ margin: "8px 0 6px", fontSize: 13, lineHeight: 1.4, opacity: 0.75 }}>{caption}</p>}
     </div>
   );
 }

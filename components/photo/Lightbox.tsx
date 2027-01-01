@@ -361,7 +361,7 @@ export default function Lightbox({
                     bottom: 16,
                     left: "50%",
                     transform: "translateX(-50%)",
-                    fontSize: 9,
+                    fontSize: 11,
                     color: "#fff",
                     textShadow: "0 1px 4px rgba(0,0,0,0.8)",
                   }}
@@ -408,7 +408,7 @@ export default function Lightbox({
         <div
           style={{
             ...MONO,
-            fontSize: 9,
+            fontSize: 11,
             color: t.sub,
             display: "flex",
             gap: 12,
@@ -534,15 +534,20 @@ export default function Lightbox({
               gap: 20,
             }}
           >
+            {photo.story && (
+              <p style={{ margin: 0, fontFamily: "var(--font-elevated)", fontSize: 16, lineHeight: 1.6, whiteSpace: "pre-line" }}>{photo.story}</p>
+            )}
+
             <div>
-              <div style={{ ...MONO, fontSize: 8.5, color: t.faint, marginBottom: 8 }}>Capture</div>
+              <div style={{ ...MONO, fontSize: 11, color: t.sub, marginBottom: 8 }}>Capture</div>
               <div style={{ fontFamily: "var(--font-elevated)", fontSize: 19, fontWeight: 400, letterSpacing: "0.01em" }}>
-                {cameraName(exif) ?? "Unknown body"}
+                {cameraName(exif) ?? "No camera details in this file"}
               </div>
-              <div style={{ fontSize: 12, color: t.sub, marginTop: 4, lineHeight: 1.4 }}>{exif.lens ?? "Lens not recorded"}</div>
+              <div style={{ fontSize: 12, color: t.sub, marginTop: 4, lineHeight: 1.4 }}>{exif.lens ?? ""}</div>
             </div>
 
-            <div
+            {/* Only what the file itself records */}
+            {stats.some(([, v]) => v) && <div
               style={{
                 display: "grid",
                 gridTemplateColumns: "1fr 1fr",
@@ -554,7 +559,7 @@ export default function Lightbox({
             >
               {stats.map(([label, value]) => (
                 <div key={label} style={{ background: isDark ? "rgba(10,9,15,0.82)" : "rgba(252,250,246,0.9)", padding: "12px 14px" }}>
-                  <div style={{ ...MONO, fontSize: 7.5, color: t.faint }}>{label}</div>
+                  <div style={{ ...MONO, fontSize: 11, color: t.faint }}>{label}</div>
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                       key={value ?? "none"}
@@ -569,11 +574,11 @@ export default function Lightbox({
                   </AnimatePresence>
                 </div>
               ))}
-            </div>
+            </div>}
 
             {photo.palette.length > 0 && (
               <div>
-                <div style={{ ...MONO, fontSize: 8.5, color: t.faint, marginBottom: 10 }}>Palette</div>
+                <div style={{ ...MONO, fontSize: 11, color: t.faint, marginBottom: 10 }}>Palette</div>
                 <div style={{ display: "flex", gap: 6 }}>
                   {photo.palette.map((c, i) => (
                     <motion.button
@@ -598,20 +603,20 @@ export default function Lightbox({
                     />
                   ))}
                 </div>
-                <div style={{ ...MONO, fontSize: 8, color: t.sub, marginTop: 8, height: 12 }}>
+                <div style={{ ...MONO, fontSize: 11, color: t.sub, marginTop: 8, height: 12 }}>
                   {copied ? `Copied ${copied}` : "Click a swatch to copy"}
                 </div>
               </div>
             )}
 
-            <div style={{ ...MONO, fontSize: 8, color: t.faint, display: "flex", justifyContent: "space-between", marginTop: "auto" }}>
+            <div style={{ ...MONO, fontSize: 11, color: t.faint, display: "flex", justifyContent: "space-between", marginTop: "auto" }}>
               <span>{exif.date ?? ""}</span>
               <span>
                 {photo.width} × {photo.height}
               </span>
             </div>
             {isDesktop && (
-              <div style={{ ...MONO, fontSize: 7.5, color: t.faint, lineHeight: 1.9 }}>← → browse · Z loupe · I info · Esc close</div>
+              <div style={{ ...MONO, fontSize: 11, color: t.faint, lineHeight: 1.9 }}>← → browse · Z loupe · I info · Esc close</div>
             )}
           </motion.aside>
         )}

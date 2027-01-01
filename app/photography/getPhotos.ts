@@ -7,8 +7,13 @@ import sharp from "sharp";
 import { SECTION_META } from "./data";
 import type { Section, PhotoEntry } from "./data";
 import { parseExif } from "./exif";
+import captions from "./captions.json";
 
 const IMAGE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".JPG", ".JPEG", ".PNG", ".WEBP"]);
+
+/** A photo's description, its story if it has one, and (by position in the file) its place in the chapter. */
+const CAPTIONS: Record<string, { alt: string; story?: string }> = captions;
+const PLACE = new Map(Object.keys(CAPTIONS).map((key, i) => [key, i]));
 
 // Module-level cache so the filesystem is only scanned once per server process
 const photoCache = new Map<string, PhotoEntry[]>();
@@ -193,8 +198,11 @@ function palette(px: Buffer): string[] {
 
 async function analysePhoto(filePath: string, dirName: string, filename: string): Promise<PhotoEntry> {
   const src = `/photography/${dirName}/${filename}`;
+  const caption = CAPTIONS[`${dirName}/${filename}`];
   const fallback: PhotoEntry = {
     src,
+    alt: caption?.alt ?? "",
+    story: caption?.story,
     ratio: "3/2",
     angle: deterministicAngle(filename),
     width: 1500,
@@ -239,16 +247,15 @@ async function analysePhoto(filePath: string, dirName: string, filename: string)
 
 const photoDir = (dirName: string) => path.join(process.cwd(), "public", "photography", dirName);
 
-/** A chapter folder's photos by filename; none if the folder isn't there. */
+/** A chapter folder's photos in captions.json order, then any not listed there by filename; none if the folder isn't there. */
 export function photoFiles(dirName: string): string[] {
   const dir = photoDir(dirName);
   if (!fs.existsSync(dir)) return [];
-  // Sort alphabetically by filename: camera filenames (DSC####) are sequential
-  // so this preserves the order photos were added to the folder.
+  const place = (f: string) => PLACE.get(`${dirName}/${f}`) ?? Infinity;
   return fs
     .readdirSync(dir)
     .filter((f) => IMAGE_EXTS.has(path.extname(f)))
-    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+    .sort((a, b) => (place(a) === place(b) ? a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }) : place(a) - place(b)));
 }
 
 async function getPhotosForDir(dirName: string): Promise<PhotoEntry[]> {
