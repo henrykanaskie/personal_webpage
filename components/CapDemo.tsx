@@ -125,7 +125,10 @@ export default function CapDemo() {
   const [solved, setSolved] = useState(false);
   const answer = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    if (solved) answer.current?.focus({ preventScroll: true });
+    if (!solved) return;
+    answer.current?.focus({ preventScroll: true });
+    // its scroll margin keeps it clear of the pop-up's title, which stays at the top
+    answer.current?.scrollIntoView({ block: "nearest" });
   }, [solved]);
   const id = useId();
 
@@ -213,7 +216,7 @@ export default function CapDemo() {
       </fieldset>
 
       {/* Above the two, so it's in view with them; the keyboard goes here from "Run solver" */}
-      <p ref={answer} tabIndex={-1} role="status" className="!mb-0 !mt-5 outline-none" style={{ fontWeight: 600 }}>
+      <p ref={answer} tabIndex={-1} role="status" className="!mb-0 !mt-5 outline-none scroll-mt-20 scroll-mb-4" style={{ fontWeight: 600 }}>
         {solved ? verdict : ""}
       </p>
       <div className="flex flex-col md:flex-row gap-8 mt-5">

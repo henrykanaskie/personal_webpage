@@ -749,7 +749,7 @@ export function LiquidBud({
           bubble.style.scale = `${sx.toFixed(4)} ${sy.toFixed(4)}`;
           bubble.style.borderRadius = `${(dropR / sx).toFixed(2)}px / ${(dropR / sy).toFixed(2)}px`;
           glassOp?.set(on);
-          const q = clamp01((flight.x - 0.55) / 0.45);
+          const q = clamp01((flight.x - 0.3) / 0.5); // the words are up well before it lands
           contentOp?.set(q * q * (3 - 2 * q));
         }
 
