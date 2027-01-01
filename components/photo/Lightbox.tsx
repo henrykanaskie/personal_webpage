@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import type { PhotoEntry } from "@/app/photography/data";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
@@ -42,16 +43,21 @@ const PANEL_W = 320;
 const STRIP_H = 92;
 const SHEET_VH = 0.44;
 
+/** The details go beside the photo on a computer, and on a phone held sideways; otherwise below it. */
+const detailsBeside = () => window.innerWidth >= 1024 || (window.innerWidth >= 640 && window.innerHeight < 560);
+
 function fitBox(ratio: number, panelOpen: boolean): Box {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const desktop = vw >= 1024;
-  const panel = desktop && panelOpen ? PANEL_W : 0;
+  const beside = detailsBeside();
+  const panel = beside && panelOpen ? PANEL_W : 0;
   const margin = desktop ? 84 : 12;
   const top = desktop ? 40 : 64;
   const availW = vw - panel - margin * 2;
   // On phones the info sheet slides up from the bottom, so the photo moves up to sit above it
-  const sheet = !desktop && panelOpen ? Math.round(vh * SHEET_VH) : 0;
+  // (on a very small one it covers the photo instead of squeezing it away)
+  const sheet = !beside && panelOpen && vh >= 560 ? Math.round(vh * SHEET_VH) : 0;
   const availH = vh - top - STRIP_H - (desktop ? 12 : 8) - sheet;
   let width = availW;
   let height = width / ratio;
@@ -92,6 +98,7 @@ export default function Lightbox({
   onClose: () => void;
 }) {
   const t = photoTheme(isDark);
+  const pathname = usePathname();
   const item = items[index];
   const { photo } = item;
   const ratio = aspect(photo);
@@ -107,6 +114,7 @@ export default function Lightbox({
   const [copied, setCopied] = useState<string | null>(null);
   const [direction, setDirection] = useState(0);
   const [isDesktop, setIsDesktop] = useState(true);
+  const [beside, setBeside] = useState(true);
   // Decided once: turning the phone shouldn't fetch the photo again
   const [viewSrc] = useState(() => (Math.min(window.innerWidth, window.innerHeight) < 600 ? phoneSrc : (src: string) => src));
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -138,6 +146,7 @@ export default function Lightbox({
   useLayoutEffect(() => {
     const update = () => {
       setIsDesktop(window.innerWidth >= 1024);
+      setBeside(detailsBeside());
       setBox(fitBox(ratio, panelOpen));
     };
     update();
@@ -203,10 +212,11 @@ export default function Lightbox({
   const stats: [string, string | undefined][] = [
     ["Focal", formatFocal(exif.focal)],
     ["Aperture", formatAperture(exif.aperture)],
-    ["Shutter", formatShutter(exif.shutter)],
+    ["Shutter", exif.frames ? `${exif.frames} × ${formatShutter(exif.shutter)}` : formatShutter(exif.shutter)],
     ["ISO", exif.iso ? String(exif.iso) : undefined],
   ];
 
+  const chapterName: React.CSSProperties = { color: t.ink, textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 };
   const roundBtn: React.CSSProperties = {
     width: 44,
     height: 44,
@@ -227,6 +237,7 @@ export default function Lightbox({
       ref={dialogRef}
       tabIndex={-1}
       role="dialog"
+      data-lightbox
       aria-modal="true"
       aria-label={`${item.sectionTitle} photo ${index + 1} of ${items.length}`}
       initial={{ opacity: 0 }}
@@ -440,19 +451,14 @@ export default function Lightbox({
             flex: "0 1 auto",
           }}
         >
-          <Link
-            href={`/photography/${item.sectionId}`}
-            style={{
-              color: t.ink,
-              textDecoration: "none",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              minWidth: 0,
-            }}
-          >
-            {item.sectionTitle}
-          </Link>
+          {/* on the chapter's own page it's only a name */}
+          {pathname === `/photography/${item.sectionId}` ? (
+            <span style={chapterName}>{item.sectionTitle}</span>
+          ) : (
+            <Link href={`/photography/${item.sectionId}`} style={chapterName}>
+              {item.sectionTitle}
+            </Link>
+          )}
           <span style={{ width: 18, height: 1, background: t.rule, flexShrink: 0 }} />
           <span style={{ whiteSpace: "nowrap" }}>
             {/* counted within the chapter, whichever page it was opened from */}
@@ -533,13 +539,13 @@ export default function Lightbox({
             key="panel"
             data-own-gestures
             onClick={(e) => e.stopPropagation()}
-            initial={isDesktop ? { x: PANEL_W, opacity: 0 } : { y: 40, opacity: 0 }}
+            initial={beside ? { x: PANEL_W, opacity: 0 } : { y: 40, opacity: 0 }}
             animate={{ x: 0, y: 0, opacity: 1 }}
-            exit={isDesktop ? { x: PANEL_W, opacity: 0 } : { y: 40, opacity: 0 }}
+            exit={beside ? { x: PANEL_W, opacity: 0 } : { y: 40, opacity: 0 }}
             transition={{ duration: 0.5, ease: EASE_OUT }}
             style={{
               position: "absolute",
-              ...(isDesktop
+              ...(beside
                 ? { top: 64, right: 12, bottom: STRIP_H + 12, width: PANEL_W - 24 }
                 : { left: 10, right: 10, bottom: STRIP_H + 6, maxHeight: `${SHEET_VH * 100 - 1}vh`, overscrollBehavior: "contain" }),
               overflowY: "auto",
@@ -554,6 +560,7 @@ export default function Lightbox({
               // Grid rather than flex: flex children would shrink to nothing inside the scrolling mobile sheet
               display: "grid",
               alignContent: "start",
+              gridAutoRows: "max-content",
               gap: 20,
             }}
           >
@@ -566,7 +573,7 @@ export default function Lightbox({
               <div style={{ fontFamily: "var(--font-elevated)", fontSize: 19, fontWeight: 400, letterSpacing: "0.01em" }}>
                 {cameraName(exif) ?? "No camera details in this file"}
               </div>
-              <div style={{ fontSize: 12, color: t.sub, marginTop: 4, lineHeight: 1.4 }}>{exif.lens ?? ""}</div>
+              <div style={{ fontSize: 12, color: t.sub, marginTop: 4, lineHeight: 1.4 }}>{exif.lens ?? (exif.camera && !exif.focal ? "Lens not recorded" : "")}</div>
             </div>
 
             {/* Only what the file itself records */}
@@ -580,19 +587,19 @@ export default function Lightbox({
                 overflow: "hidden",
               }}
             >
-              {stats.map(([label, value]) => (
+              {stats.filter(([, v]) => v).map(([label, value]) => (
                 <div key={label} style={{ background: isDark ? "rgba(10,9,15,0.82)" : "rgba(252,250,246,0.9)", padding: "12px 14px" }}>
-                  <div style={{ ...MONO, fontSize: 11, color: t.faint }}>{label}</div>
+                  <div style={{ ...MONO, fontSize: 11, color: t.sub }}>{label}</div>
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
-                      key={value ?? "none"}
+                      key={value}
                       initial={{ opacity: 0, y: 6 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.25 }}
                       style={{ fontFamily: "var(--font-elevated)", fontSize: 20, marginTop: 4, fontVariantNumeric: "tabular-nums" }}
                     >
-                      {value ?? "-"}
+                      {value}
                     </motion.div>
                   </AnimatePresence>
                 </div>
@@ -601,7 +608,7 @@ export default function Lightbox({
 
             {photo.palette.length > 0 && (
               <div>
-                <div style={{ ...MONO, fontSize: 11, color: t.faint, marginBottom: 10 }}>Palette</div>
+                <div style={{ ...MONO, fontSize: 11, color: t.sub, marginBottom: 10 }}>Palette</div>
                 <div style={{ display: "flex", gap: 6 }}>
                   {photo.palette.map((c, i) => (
                     <motion.button
@@ -632,14 +639,15 @@ export default function Lightbox({
               </div>
             )}
 
-            <div style={{ ...MONO, fontSize: 11, color: t.faint, display: "flex", justifyContent: "space-between", marginTop: "auto" }}>
-              <span>{exif.date ?? ""}</span>
+            <div style={{ ...MONO, fontSize: 11, color: t.sub, display: "flex", justifyContent: "space-between", marginTop: "auto" }}>
+              {/* the month only: a camera left on home time can be a day out */}
+              <span>{exif.date ? new Date(`${exif.date.slice(0, 7)}-15`).toLocaleDateString("en-US", { month: "long", year: "numeric" }) : ""}</span>
               <span>
                 {photo.width} × {photo.height}
               </span>
             </div>
             {isDesktop && (
-              <div style={{ ...MONO, fontSize: 11, color: t.faint, lineHeight: 1.9 }}>← → browse · Z loupe · I info · Esc close</div>
+              <div style={{ ...MONO, fontSize: 11, color: t.sub, lineHeight: 1.9 }}>← → browse · Z loupe · I info · Esc close</div>
             )}
           </motion.aside>
         )}

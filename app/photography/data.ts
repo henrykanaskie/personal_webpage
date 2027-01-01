@@ -11,6 +11,8 @@ export interface PhotoExif {
   /** Exposure time in seconds, e.g. 0.004 */
   shutter?: number;
   iso?: number;
+  /** How many exposures of `shutter` were stacked into the photo, when more than one */
+  frames?: number;
   /** ISO-ish date string "YYYY-MM-DD" */
   date?: string;
 }

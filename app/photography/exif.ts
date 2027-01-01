@@ -5,6 +5,7 @@
 import type { PhotoExif } from "./data";
 
 const TAG = {
+  description: 0x010e,
   make: 0x010f,
   model: 0x0110,
   exifPointer: 0x8769,
@@ -20,6 +21,22 @@ const TAG = {
 const TYPE_SIZE: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
 
 type Value = string | number | undefined;
+
+/** Astronomy stacking software keeps its record as FITS cards ("EXPTIME = 4 / ...") in the description instead. */
+function parseFits(text: string): PhotoExif {
+  const card = (key: string) => text.match(new RegExp(`^${key}\\s*=\\s*(?:'([^']*)'|([^/\\s]+))`, "m"))?.slice(1).find(Boolean)?.trim();
+  const num = (key: string) => (Number(card(key)) > 0 ? Number(card(key)) : undefined);
+  const frames = num("STACKCNT");
+  return {
+    camera: card("INSTRUME")?.replace(/^sony/i, "SONY"),
+    focal: num("FOCALLEN"),
+    aperture: num("APERTURE"),
+    shutter: num("EXPTIME"),
+    iso: num("ISOSPEED"),
+    frames: frames && frames > 1 ? frames : undefined,
+    date: card("DATE-OBS")?.slice(0, 10),
+  };
+}
 
 export function parseExif(raw: Buffer | undefined): PhotoExif {
   if (!raw || raw.length < 14) return {};
@@ -81,6 +98,8 @@ export function parseExif(raw: Buffer | undefined): PhotoExif {
       model = `${make.split(" ")[0]} ${model}`;
     }
     const date = str(exif.get(TAG.dateOriginal));
+    const description = str(ifd0.get(TAG.description));
+    if (!model && description && /^SIMPLE\s*=\s*T/.test(description)) return parseFits(description);
 
     return {
       camera: model,
