@@ -209,14 +209,13 @@ const DescriptionBubbleContent = memo(function DescriptionBubbleContent({
   return (
     <div style={{ position: "relative", zIndex: 1, textAlign: "center" }}>
       <BubbleHeading label="About" />
-      {[project.context, project.about, !project.repo && "The code is private."].filter(Boolean).map((text, i) => (
+      {[project.about, !project.repo && "The code is private."].filter(Boolean).map((text, i) => (
         <p
           key={i}
           className="font-[family-name:var(--font-elevated)]"
           style={{
             margin: i ? "8px 0 0" : 0,
             fontSize: 14.5,
-            fontWeight: text === project.context ? 600 : 400,
             lineHeight: 1.55,
             textAlign: "left",
             color: "var(--body-ink)",
@@ -318,6 +317,19 @@ export default function ProjectCard({
   }, [about.isBubbleOpen, linksBubble.isBubbleOpen]);
 
   const anyBubbleOpen = about.isBubbleOpen || linksBubble.isBubbleOpen;
+  // Escape puts them away (a pop-up over the page takes Escape first)
+  const { requestPop: popAbout, isBubbleOpen: aboutOpen } = about;
+  const { requestPop: popLinks, isBubbleOpen: linksOpen } = linksBubble;
+  useEffect(() => {
+    if (!aboutOpen && !linksOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.querySelector('[role="dialog"]')) return;
+      if (aboutOpen) popAbout();
+      if (linksOpen) popLinks();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [aboutOpen, linksOpen, popAbout, popLinks]);
   const bothBubblesOpen = about.isBubbleOpen && linksBubble.isBubbleOpen;
 
   // Desktop: when both are open the first-opened shifts down and the newer one up
@@ -338,6 +350,34 @@ export default function ProjectCard({
     return BUBBLE_TOP_GAP + (about.isBubbleOpen ? aboutHeight : linksHeight) + BUBBLE_BOTTOM_GAP;
   })();
 
+  // Bubbles below this card make its row taller; the card beside it keeps the
+  // height it had instead of stretching to match, with a gap above its buttons.
+  const makingRoom = spacerHeight > 0;
+  useEffect(() => {
+    const column = boxRef.current?.parentElement;
+    if (!makingRoom || !column?.parentElement) return;
+    const held = Array.from(column.parentElement.children)
+      .filter((c): c is HTMLElement => c !== column)
+      .map((c) => ({ c, box: c.querySelector<HTMLElement>("[data-card]") }));
+    for (const { c, box } of held) {
+      if (box) box.style.minHeight = `${box.offsetHeight}px`;
+      c.style.alignSelf = "start";
+    }
+    // and if they open below the screen, the page moves up to them
+    const scroll = window.setTimeout(() => {
+      const r = column.getBoundingClientRect();
+      const by = Math.min(r.bottom + 16 - window.innerHeight, r.top - 90);
+      if (by > 0) window.scrollBy({ top: by, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    }, 800);
+    return () => {
+      window.clearTimeout(scroll);
+      for (const { c, box } of held) {
+        if (box) box.style.minHeight = "";
+        c.style.alignSelf = "";
+      }
+    };
+  }, [makingRoom]);
+
   return (
     <div id={project.id} className="flex flex-col items-center w-full md:w-auto" style={{ scrollMarginTop: 90 }}>
       {about.vaporOrigin && <VaporCloud origin={about.vaporOrigin} onComplete={about.handleVaporDone} />}
@@ -345,6 +385,7 @@ export default function ProjectCard({
 
       <motion.div
         ref={boxRef}
+        data-card
         initial={rise.hidden}
         animate={isInView ? rise.shown : rise.hidden}
         exit={leave}
@@ -403,6 +444,11 @@ export default function ProjectCard({
 
           <Thumbnail project={project} />
 
+          {project.context && (
+            <p className="m-0 mb-1" style={{ fontSize: 13.5, fontWeight: 600, textAlign: "center", color: "var(--ink-2)" }}>
+              {project.context}
+            </p>
+          )}
           <p
             className="m-0 font-[family-name:var(--font-elevated)]"
             style={{ fontSize: 15.5, lineHeight: 1.5, textAlign: "center", textWrap: "pretty", color: "var(--body-ink)" }}
