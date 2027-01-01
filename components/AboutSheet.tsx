@@ -17,10 +17,13 @@ import { spill } from "@/lib/spill";
 // portrait, a spec table, the prose and the contact controls. Every spec row is
 // something a stranger could check.
 
+const ended = ROLES.filter((r) => !r.current).slice(0, 2);
+const internships = ended.every((r) => r.title.endsWith("Intern")) ? " (internships)" : "";
+
 // Built from lib/profile.ts. A row whose value is empty is left out.
 const SPEC: [string, string][] = [
-  ["Now", `Machine learning research, ${CURRENT_ROLE.org}`],
-  ["Before", ROLES.filter((r) => r.title.endsWith("Intern")).map((r) => r.org).join(" and ") + " (internships)"],
+  ["Now", `${CURRENT_ROLE.work ?? CURRENT_ROLE.title}, ${CURRENT_ROLE.org}`],
+  ["Before", ended.map((r) => r.org).join(" and ") + internships],
   ["Studying", `${EDUCATION.degree}, ${EDUCATION.school}`],
   ["Studied", `${EDUCATION.earlier.degree}, ${EDUCATION.gpa.split(" ")[0]} GPA`],
 ];

@@ -13,16 +13,18 @@ Edit `lib/profile.ts`. The CS page, the resume page, search results and the data
 for Google read from it.
 
 - A job ends: replace `current: true` with `end: "Sep 2026"`. Exactly one role
-  has to be `current`, so add the new one in the same change.
+  has to be `current`, so add the new one in the same change. Dates can't be in
+  the future: make the change in the month it happens.
 - A new job: add an entry at the top of `ROLES` with a new `id`. Then add a line
   with the same `id` to `LOOKS` in `app/cs/content.ts`: `industry`, and
   `svgDrawing`, a name from `lib/drawingPaths.ts`. Leave out `svgRotate` and
   `svgOffset` at first, then adjust by eye. Without a line it gets a plain chip.
-  The title needs chrome too: step 4 below.
+  "More Info" shows once the job has both a `start` and a `location`. The title
+  needs chrome too: step 4 below. `work` is how "Now" in the About facts puts it.
 - Either way, reread the sentences: the ended job's `story` and `bullets` (past
   tense now), `HEADLINE` and `ROLE_LINE` in the same file, `ABOUT` in
-  `app/cs/content.ts`, the four facts (`SPEC`) in `components/AboutSheet.tsx`,
-  and the descriptions in `app/layout.tsx` and `app/resume/page.tsx`.
+  `app/cs/content.ts`, and the descriptions in `app/layout.tsx` and
+  `app/resume/page.tsx`. The four facts beside your portrait follow by themselves.
 
 ## About
 
@@ -38,9 +40,12 @@ the first three are also on the resume page.
 A new one needs:
 
 1. An entry, copied from a neighbour. Leave out `repo` if the code is private.
-2. A picture, 1600 by 900, as `public/projects/<name>.webp`.
-3. A drawing of its own; the tests refuse two cards with the same one. Add a scene to `svgs/draw/plates.py` and its name to `PLATES`, then
-   run `python svgs/draw/plates.py <name>` (`plate.py` lists the packages). Or
+2. A picture, 1600 by 900, as `public/projects/<name>.webp`. To make one:
+   `node -e 'require("sharp")("in.png").resize(1600, 900).webp().toFile("public/projects/NAME.webp")'`
+3. A drawing of its own; the tests refuse two cards with the same one. `sat`,
+   `rocket` and `cpu` are drawn and on no project yet, though they appear
+   elsewhere on the CS page. For a new one, add a scene to
+   `svgs/draw/plates.py` and its name to `PLATES`, then run `python svgs/draw/plates.py <name>` (`plate.py` lists the packages). Or
    trace an image: `python svgs/trace.py <name> <image>`. Then run
    `python svgs/convert.py <name>` and add the name to `lib/drawingPaths.ts`.
    `svgs/specs/STYLE.md` has the details.

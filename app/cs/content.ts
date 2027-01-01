@@ -21,7 +21,8 @@ const LOOKS: Record<string, { industry: string } & Pick<InfoBoxProps, "svgDrawin
 export const EXPERIENCE: InfoBoxProps[] = ROLES.map((role, i) => {
   const { industry, ...look } = LOOKS[role.id] ?? { industry: role.area, svgDrawing: "cpu" };
   return {
-    side: i % 2 ? "right" : "left",
+    // counted from the oldest, so a new job on top leaves the others where their drawings fit
+    side: (ROLES.length - i) % 2 ? "right" : "left",
     title: role.title,
     company: role.org,
     role: role.area,
