@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import Modal, { CloseButton } from "./Modal";
-import { LINKS } from "@/lib/site";
+import { LINKS, RESUME_PDF_FROM } from "@/lib/site";
 import { spill } from "@/lib/spill";
 import RESUME_PAGES from "@/lib/resumePages.json";
 
@@ -15,11 +16,11 @@ function showsPdfInPage(): boolean {
   return window.matchMedia("(pointer: fine) and (min-width: 768px)").matches && navigator.pdfViewerEnabled !== false;
 }
 
-export default function ResumeModal({ isDark, onClose }: { isDark: boolean; onClose: () => void }) {
+export default function ResumeModal({ onClose }: { onClose: () => void }) {
   const [inPage] = useState(showsPdfInPage); // the pop-up only ever opens on a click, so never on the server
 
   return (
-    <Modal isDark={isDark} label="Resume" onClose={onClose} className="max-w-3xl">
+    <Modal label="Resume" onClose={onClose} className="max-w-3xl">
       <div className="sticky top-0 z-10 flex justify-between items-center p-4">
         <a href={LINKS.resumePdf} download className={`${spill("pill", 1)} flex items-center gap-2 px-4 py-2 rounded-full`}>
           <span
@@ -41,6 +42,15 @@ export default function ResumeModal({ isDark, onClose }: { isDark: boolean; onCl
         </a>
         <CloseButton onClick={onClose} />
       </div>
+      {RESUME_PDF_FROM && (
+        <p className="relative z-[1] m-0 px-4 pb-3 text-center" style={{ color: "var(--body-ink)", fontSize: 14 }}>
+          This PDF is from {RESUME_PDF_FROM}. My{" "}
+          <Link href="/resume" className="underline">
+            resume page
+          </Link>{" "}
+          has my current roles.
+        </p>
+      )}
       {inPage ? (
         <div className="p-6 pt-0 relative z-[1]">
           <div className="w-full rounded-lg" style={{ height: "80vh", overflow: "hidden", position: "relative" }}>

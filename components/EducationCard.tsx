@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -14,11 +15,11 @@ interface EducationCardProps {
   gpa?: string;
   coursework?: string[];
   /** A previous degree at the same school; GPA and coursework belong to it. */
-  earlier?: { degree: string; timeline: string };
+  earlier?: { degree: string; timeline: string; thesis?: string };
 }
 
 const label: React.CSSProperties = {
-  fontSize: 9,
+  fontSize: 12,
   textTransform: "uppercase",
   letterSpacing: "0.1em",
 };
@@ -62,12 +63,20 @@ export default function EducationCard({ school, degree, timeline, gpa, coursewor
             >
               {earlier.timeline}
             </div>
+            {earlier.thesis && (
+              <p className="mx-auto" style={{ margin: "10px auto 0", maxWidth: "52ch", fontSize: 15, lineHeight: 1.5, color: "var(--body-ink)" }}>
+                Honors thesis: {earlier.thesis}{" "}
+                <Link href="/cs#capacitor-matching" className="underline underline-offset-4">
+                  See the project
+                </Link>
+              </p>
+            )}
           </div>
         )}
 
         {gpa && (
           <div style={{ textAlign: "center", marginBottom: 16 }}>
-            <span className="text-black/50 dark:text-white/50" style={label}>
+            <span className="text-black/65 dark:text-white/65" style={label}>
               GPA
             </span>
             <div style={{ marginTop: 4 }}>
@@ -90,7 +99,7 @@ export default function EducationCard({ school, degree, timeline, gpa, coursewor
 
         {coursework && coursework.length > 0 && (
           <div style={{ textAlign: "center", marginBottom: 12 }}>
-            <span className="text-black/50 dark:text-white/50" style={label}>
+            <span className="text-black/65 dark:text-white/65" style={label}>
               Relevant Coursework
             </span>
             <div
@@ -107,7 +116,7 @@ export default function EducationCard({ school, degree, timeline, gpa, coursewor
                   key={course}
                   className="text-black/80 dark:text-white/80 bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.08]"
                   style={{
-                    fontSize: 11,
+                    fontSize: 13,
                     fontFamily: "var(--font-elevated)",
                     padding: "3px 8px",
                     borderRadius: 8,

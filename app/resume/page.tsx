@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { EDUCATION, NAME } from "@/lib/profile";
 import ResumeClient from "./ResumeClient";
 
 export const metadata: Metadata = {
   title: "Resume",
-  description: "Experience, projects and education of Henry Kanaskie, a CS master's student at Oregon State working in applied machine learning and systems programming.",
+  description: `Experience, projects, and education of ${NAME}, a machine learning researcher studying for an ${EDUCATION.degree} at Oregon State.`,
 };
 
 export default function ResumePage() {

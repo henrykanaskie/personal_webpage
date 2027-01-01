@@ -6,6 +6,7 @@ import PageTransition from "@/components/PageTransition";
 import PhotographyBackground from "@/components/PhotographyBackground";
 import DotField from "@/components/DotField";
 import { photo } from "@/lib/tokens";
+import { HEADLINE, LOCATION } from "@/lib/profile";
 import { SITE_URL } from "@/lib/site";
 import { THEME_KEY } from "@/lib/theme";
 
@@ -18,7 +19,7 @@ const spaceGrotesk = Space_Grotesk({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "Henry Kanaskie", template: "%s | Henry Kanaskie" },
-  description: "Machine learning engineer and photographer based in Salem, Oregon. I build software that makes a real difference and capture the world as I find it.",
+  description: `Machine learning researcher and photographer in ${LOCATION}. ${HEADLINE}`,
   // "./" is each page's own address; titles and descriptions follow the page's
   alternates: { canonical: "./" },
   openGraph: { siteName: "Henry Kanaskie", type: "website", url: "./" },
@@ -60,6 +61,10 @@ export default function RootLayout({
             `,
           }}
         />
+        {/* Photos fade in when they load, which takes a script; without one they're simply there */}
+        <noscript>
+          <style>{"img{opacity:1!important}"}</style>
+        </noscript>
       </head>
       <body className={`${dmSans.className} ${spaceGrotesk.variable}`}>
         <PhotographyBackground />

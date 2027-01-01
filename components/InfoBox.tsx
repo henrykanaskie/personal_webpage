@@ -23,6 +23,7 @@ export interface InfoBoxProps {
   svgSize?: number;
   svgDrawDuration?: number;
   extraInfo?: BubbleInfo;
+  dates: string;
   svgRotate?: number;
   svgOffset?: { x?: number; y?: number };
 }
@@ -39,6 +40,7 @@ export default function InfoBox({
   svgSize = 80,
   svgDrawDuration = 3,
   extraInfo,
+  dates,
   svgRotate = 0,
   svgOffset = { x: 0, y: 0 },
 }: InfoBoxProps) {
@@ -99,7 +101,7 @@ export default function InfoBox({
         </motion.div>
 
         <GlassCard refractionSide={isLeft ? "left" : "right"} className="p-5 md:p-10 lg:p-12">
-          <CardHeader title={title} subtitle={company} meta={role} />
+          <CardHeader title={title} subtitle={company} meta={`${role} · ${dates}`} />
           <p
             className="font-[family-name:var(--font-elevated)]"
             style={{

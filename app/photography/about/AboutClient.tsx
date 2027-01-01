@@ -1,5 +1,7 @@
 "use client";
 
+import { EMAIL } from "@/lib/site";
+import { LOCATION } from "@/lib/profile";
 import FadeImage from "@/components/photo/FadeImage";
 import { motion } from "framer-motion";
 import { useIsDark } from "@/hooks/useIsDark";
@@ -37,7 +39,7 @@ export default function AboutClient() {
   const isDark = useIsDark();
   const t = photoTheme(isDark);
 
-  const { values, update, status, setStatus, error, fieldErrors, focused, focusProps, honeypotProps, announcement, submit } = useContactForm();
+  const { values, update, status, setStatus, error, fieldErrors, focused, focusProps, honeypotProps, announcement, submit, emailInstead } = useContactForm();
 
   const errorColor = isDark ? "rgb(255,150,150)" : "rgb(185,50,55)";
   const fieldStyle = (field: ContactField): React.CSSProperties => ({
@@ -61,10 +63,10 @@ export default function AboutClient() {
     padding: "0 clamp(18px, 5vw, 72px)",
   };
   const eyebrow = (label: string) => (
-    <div style={{ ...MONO, fontSize: 9.5, color: t.sub, display: "flex", alignItems: "center", gap: 12 }}>
-      <span style={{ width: 28, height: 1, background: t.rule }} />
+    <h2 style={{ ...MONO, margin: 0, fontWeight: 400, fontSize: 11, color: t.sub, display: "flex", alignItems: "center", gap: 12 }}>
+      <span aria-hidden style={{ width: 28, height: 1, background: t.rule }} />
       {label}
-    </div>
+    </h2>
   );
 
   return (
@@ -127,9 +129,9 @@ export default function AboutClient() {
               />
             </div>
           </div>
-          <figcaption style={{ ...MONO, fontSize: 8.5, color: t.faint, display: "flex", justifyContent: "space-between", marginTop: 14 }}>
+          <figcaption style={{ ...MONO, fontSize: 11, color: t.faint, display: "flex", justifyContent: "space-between", marginTop: 14 }}>
             <span style={{ color: "rgb(90, 200, 130)" }}>● AF-C</span>
-            <span>Salem, Oregon</span>
+            <span>{LOCATION}</span>
           </figcaption>
         </motion.figure>
 
@@ -139,13 +141,13 @@ export default function AboutClient() {
           transition={{ duration: 1, delay: 0.15, ease: EASE_OUT }}
           style={{ display: "flex", flexDirection: "column", gap: 22 }}
         >
-          <div style={{ ...MONO, fontSize: 10, color: t.sub }}>Henry Kanaskie</div>
+          <div style={{ ...MONO, fontSize: 11, color: t.sub }}>Henry Kanaskie</div>
           <h1
             style={{
               margin: 0,
               fontFamily: "var(--font-elevated)",
               fontWeight: 300,
-              fontSize: "clamp(3rem, 8vw, 6.4rem)",
+              fontSize: "clamp(3rem, 6.4vw, 5rem)",
               lineHeight: 0.92,
               letterSpacing: "-0.04em",
               color: t.ink,
@@ -165,18 +167,16 @@ export default function AboutClient() {
             }}
           >
             <p style={{ margin: 0 }}>
-              Based in Salem, Oregon, I picked up a camera to document my travels and adventures and never really put it back down. Street
-              photography and landscapes pull me in equal measure, but astrophotography is the one that still genuinely amazes me every
-              time. Beyond all of that, I love capturing people as they are, happy, candid, unguarded. For me, a photograph is just a way of
-              holding onto how something felt.
+              I&apos;m a photographer based in {LOCATION}. I started taking photos to document my travels, and it has become an important part
+              of how I experience new places. I enjoy street, landscape, and portrait photography, but astrophotography is the subject that
+              continues to amaze me the most.
             </p>
             <p style={{ margin: 0 }}>
-              I shoot with a light touch on post-processing but put a lot of thought into composition and framing. The dreamy, textured look
-              of film is a big influence on how I see things. More than anything, I want a photo to carry the feeling I had when I took it.
-              If it does that, it is a good photo.
+              I focus on composition and keep my editing light, with film as a major influence. My goal is for each photo to convey how the
+              moment felt when I took it.
             </p>
           </div>
-          <div style={{ ...MONO, fontSize: 9, color: t.ink, display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <div style={{ ...MONO, fontSize: 11, color: t.ink, display: "flex", flexWrap: "wrap", gap: 8 }}>
             {["Digital", "Film", "Available for commissions"].map((tag) => (
               <span key={tag} style={{ padding: "8px 12px", borderRadius: 999, border: `1px solid ${t.rule}` }}>
                 {tag}
@@ -186,15 +186,15 @@ export default function AboutClient() {
         </motion.div>
       </section>
 
-      {/* ── In the bag ────────────────────────────────────────────────────── */}
+      {/* ── Equipment ────────────────────────────────────────────────────── */}
       <section style={{ ...section, marginTop: "clamp(96px, 16vh, 180px)", display: "flex", flexDirection: "column", gap: 28 }}>
-        {eyebrow("In the bag")}
+        {eyebrow("Equipment")}
         <div
           style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: "clamp(28px, 4vw, 56px)" }}
         >
           {GEAR.map((cat) => (
             <div key={cat.title}>
-              <h3 style={{ ...MONO, fontSize: 9, color: t.faint, margin: "0 0 6px", fontWeight: 400 }}>{cat.title}</h3>
+              <h3 style={{ ...MONO, fontSize: 11, color: t.sub, margin: "0 0 6px", fontWeight: 400 }}>{cat.title}</h3>
               {cat.items.map((item) => (
                 <div
                   key={item.name}
@@ -207,7 +207,7 @@ export default function AboutClient() {
                   }}
                 >
                   <span style={{ fontFamily: "var(--font-elevated)", fontSize: "1.15rem", color: t.ink }}>{item.name}</span>
-                  <span style={{ ...MONO, letterSpacing: "0.14em", fontSize: 9, color: t.sub }}>
+                  <span style={{ ...MONO, letterSpacing: "0.14em", fontSize: 11, color: t.sub }}>
                     {item.spec} · {item.note}
                   </span>
                 </div>
@@ -245,7 +245,7 @@ export default function AboutClient() {
             Get in touch
           </h2>
           <p style={{ margin: 0, color: t.sub, fontSize: "clamp(0.98rem, 1.25vw, 1.08rem)", lineHeight: 1.7, maxWidth: "42ch" }}>
-            Available for commissions, collaborations, and print inquiries. Send me a message and I&apos;ll get back to you.
+            Available for commissions, collaborations, and print inquiries.
           </p>
           <a
             href="https://instagram.com/henrykanaskie"
@@ -254,7 +254,7 @@ export default function AboutClient() {
             style={{
               ...MONO,
               alignSelf: "flex-start",
-              fontSize: 9.5,
+              fontSize: 11,
               color: t.ink,
               textDecoration: "none",
               padding: "12px 18px",
@@ -274,7 +274,7 @@ export default function AboutClient() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 200px), 1fr))", gap: 16 }}>
             {(["name", "email"] as const).map((field) => (
               <label key={field} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <span style={{ ...MONO, fontSize: 8.5, color: t.sub }}>{field}</span>
+                <span style={{ ...MONO, fontSize: 11, color: t.sub }}>{field}</span>
                 <input
                   id={`contact-${field}`}
                   aria-invalid={!!fieldErrors[field]}
@@ -290,7 +290,7 @@ export default function AboutClient() {
             ))}
           </div>
           <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <span style={{ ...MONO, fontSize: 8.5, color: t.sub }}>Subject</span>
+            <span style={{ ...MONO, fontSize: 11, color: t.sub }}>Subject</span>
             <input
               id="contact-subject"
               aria-invalid={!!fieldErrors.subject}
@@ -303,7 +303,7 @@ export default function AboutClient() {
             {fieldErrors.subject && <span style={{ fontSize: 12, color: errorColor }}>{fieldErrors.subject}</span>}
           </label>
           <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <span style={{ ...MONO, fontSize: 8.5, color: t.sub }}>Message</span>
+            <span style={{ ...MONO, fontSize: 11, color: t.sub }}>Message</span>
             <textarea
               id="contact-message"
               aria-invalid={!!fieldErrors.message}
@@ -317,6 +317,12 @@ export default function AboutClient() {
           </label>
 
           {status === "error" && <p style={{ margin: 0, fontSize: 14, color: errorColor }}>{error}</p>}
+          <p style={{ margin: 0, fontSize: 14, color: t.sub }}>
+            Or write to{" "}
+            <a href={emailInstead} style={{ color: t.ink, textUnderlineOffset: 4 }}>
+              {EMAIL}
+            </a>
+          </p>
 
           {status === "sent" ? (
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
@@ -328,7 +334,7 @@ export default function AboutClient() {
                 onClick={() => setStatus("idle")}
                 style={{
                   ...MONO,
-                  fontSize: 9,
+                  fontSize: 11,
                   padding: "12px 18px",
                   borderRadius: 999,
                   border: `1px solid ${t.rule}`,
@@ -347,7 +353,7 @@ export default function AboutClient() {
               style={{
                 ...MONO,
                 alignSelf: "flex-start",
-                fontSize: 10,
+                fontSize: 11,
                 padding: "15px 26px",
                 borderRadius: 999,
                 border: "none",

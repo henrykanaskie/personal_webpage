@@ -11,7 +11,7 @@
  *   /api/cards/{languages|stats|activity|projects|focus}
  */
 
-import { parts, type PartStatus } from "@/lib/parts";
+import { PROJECTS as ALL } from "@/lib/projects";
 
 export const dynamic = "force-dynamic";
 
@@ -57,21 +57,12 @@ const LANG_SLOT: Record<string, number> = {
 // Below this share a segment is a sub-pixel sliver and a legend row of noise.
 const MIN_SHARE = 0.01;
 
-const STAGE_COLORS: Record<string, [string, string]> = {
-  shipped: ["#3fb950", "#2ea043"],
-  active: ["#58a6ff", "#1f6feb"],
-  "in progress": ["#d29922", "#bb8009"],
-  scaffold: ["#bc8cff", "#8957e5"],
-};
-
-const STAGE: Record<PartStatus, string> = { QUALIFIED: "shipped", FLIGHT: "active", BREADBOARD: "in progress", CONCEPT: "scaffold" };
-
-// The site's own parts list, so this card and the CS page can't disagree
-const PROJECTS: [string, string, string, number][] = parts.map((p) => [p.name, p.stack, STAGE[p.status], p.completion]);
+// The site's own list, so this card and the CS page can't disagree
+const PROJECTS = ALL.map((p): [name: string, line: string, where: string] => [p.title.split(":")[0], p.stack.join(", "), p.repo ? "public code" : "private"]);
 
 const FOCUS: [string, string][] = [
   ["machine learning", "#3572A5"], ["transformers", "#8957e5"],
-  ["quantitative research", "#3fb950"], ["time series", "#1f6feb"],
+  ["computer vision", "#3fb950"], ["time series", "#1f6feb"],
   ["optimization", "#d29922"], ["embedded C", "#555555"],
   ["signal processing", "#f34b7d"], ["SwiftUI", "#F05138"],
   ["agents", "#bc8cff"], ["numerical methods", "#198CE7"],
@@ -313,46 +304,19 @@ function cardActivity(series: [Date, number][], top: [string, number][], last: s
 }
 
 function cardProjects(t: Theme) {
-  // Rows are a four-column grid: status dot + name/description, progress bar,
-  // percentage, stage label. The unfilled track is tinted with the row's own
-  // stage colour rather than left grey, which was reading as a stray pill.
-  const w = 900, pad = 28, rowH = 56, headH = 72;
+  const w = 900, pad = 28, rowH = 48, headH = 58;
   const h = headH + PROJECTS.length * rowH + 40;
-  const barX = 452, barW = 250, barH = 8;
-  const pctX = 766;                       // right edge; clears the widest stage label
-  const labelX = w - pad;                 // right edge of the stage label
-
-  let defs = "";
-  for (const [stage, [c1, c2]] of Object.entries(STAGE_COLORS))
-    defs += `<linearGradient id="g${stage.replace(/ /g, "")}" x1="0" x2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>`;
-
-  let body = `<text x="${pad}" y="34" fill="${t.title}" font-size="16" font-weight="600" letter-spacing="-0.2">Project stage</text>`;
-  body += `<text x="${pad}" y="54" fill="${t.muted}" font-size="11.5">Where each project actually sits. A status readout, not a roadmap.</text>`;
-  body += `<line x1="${pad}" y1="${headH - 0.5}" x2="${w - pad}" y2="${headH - 0.5}" stroke="${t.border}"/>`;
-
-  PROJECTS.forEach(([name, desc, stage, frac], i) => {
-    const gid = "g" + stage.replace(/ /g, "");
-    const accent = adapt(STAGE_COLORS[stage][0], t.name);
+  let body = `<text x="${pad}" y="36" fill="${t.title}" font-size="16" font-weight="600" letter-spacing="-0.2">Projects</text>`;
+  PROJECTS.forEach(([name, stack, where], i) => {
     const rowY = headH + i * rowH;
     const midY = rowY + rowH / 2;
-    const delay = 0.18 + i * 0.08;
-
-    if (i) body += `<line x1="${pad}" y1="${rowY - 0.5}" x2="${w - pad}" y2="${rowY - 0.5}" stroke="${t.border}" stroke-opacity="0.5"/>`;
-
-    body += `<circle cx="${pad + 4}" cy="${midY - 5}" r="4" fill="${accent}"/>`;
-    body += `<text x="${pad + 18}" y="${midY - 1}" fill="${t.text}" font-size="13.5" font-weight="600">${esc(name)}</text>`;
-    body += `<text x="${pad + 18}" y="${midY + 15}" fill="${t.muted}" font-size="11">${esc(desc)}</text>`;
-
-    // Track tinted with the stage colour, then the gradient fill over it.
-    body += `<rect x="${barX}" y="${midY - barH / 2}" width="${barW}" height="${barH}" rx="${barH / 2}" fill="${accent}" fill-opacity="0.14"/>`;
-    body += `<rect x="${barX}" y="${midY - barH / 2}" width="${(barW * frac).toFixed(1)}" height="${barH}" rx="${barH / 2}" fill="url(#${gid})">${grow("width", (barW * frac).toFixed(1), delay)}</rect>`;
-
-    body += `<text x="${pctX}" y="${midY + 4}" fill="${accent}" font-size="13" font-weight="700" text-anchor="end">${fade(delay + 0.45)}${Math.round(frac * 100)}%</text>`;
-    body += `<text x="${labelX}" y="${midY + 4}" fill="${accent}" fill-opacity="0.85" font-size="9.5" font-weight="600" letter-spacing="0.9" text-anchor="end">${fade(delay + 0.5)}${esc(stage.toUpperCase())}</text>`;
+    body += `<line x1="${pad}" y1="${rowY - 0.5}" x2="${w - pad}" y2="${rowY - 0.5}" stroke="${t.border}" stroke-opacity="${i ? 0.5 : 1}"/>`;
+    body += `<g>${fade(0.15 + i * 0.05)}<text x="${pad}" y="${midY - 2}" fill="${t.text}" font-size="13.5" font-weight="600">${esc(name)}</text>`;
+    body += `<text x="${pad}" y="${midY + 14}" fill="${t.muted}" font-size="11">${esc(stack)}</text>`;
+    body += `<text x="${w - pad}" y="${midY + 4}" fill="${t.muted}" font-size="12" text-anchor="end">${where}</text></g>`;
   });
-
-  body += `<text x="${pad}" y="${h - 14}" fill="${t.muted}" font-size="10">the same figures as the parts list on henrykanaskie.com/cs</text>`;
-  return shell(w, h, t, body, defs);
+  body += `<text x="${pad}" y="${h - 14}" fill="${t.muted}" font-size="10.5">what each one does: henrykanaskie.com/cs</text>`;
+  return shell(w, h, t, body);
 }
 
 function cardFocus(t: Theme) {

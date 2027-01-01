@@ -7,6 +7,7 @@ import AnimatedSvg from "@/components/AnimatedSvg";
 import GlassTitle from "@/components/GlassTitle";
 import { GlassLayers } from "@/lib/glass";
 import { LINKS } from "@/lib/site";
+import { CURRENT_ROLE, EDUCATION, HEADLINE, NAME, ROLES } from "@/lib/profile";
 import { spill } from "@/lib/spill";
 
 // ─── AboutSheet ─────────────────────────────────────────────────────────────
@@ -15,17 +16,17 @@ import { spill } from "@/lib/spill";
 // portrait, a spec table, the prose and the contact controls. Every spec row is
 // something a stranger could check.
 
-// Edit these freely. A row whose value is empty is left out.
+// Built from lib/profile.ts. A row whose value is empty is left out.
 const SPEC: [string, string][] = [
-  ["Now", "Intern, Daimler Truck North America"],
-  ["Education", "Oregon State: M.S. Computer Science (current), Honors B.S., 3.95 GPA"],
-  ["Previous", "Software Engineering Intern, DZYNE Technologies"],
-  ["Design", "Photography, and the design of this site"],
+  ["Now", `Machine learning research, ${CURRENT_ROLE.org}`],
+  ["Before", ROLES.filter((r) => r.title.endsWith("Intern")).map((r) => r.org).join(" and ") + " (internships)"],
+  ["Studying", `${EDUCATION.degree}, ${EDUCATION.school}`],
+  ["Studied", `${EDUCATION.earlier.degree}, ${EDUCATION.gpa.split(" ")[0]} GPA`],
 ];
 
 const rise = (i: number) => ({
-  initial: { opacity: 0, y: 14 },
-  animate: { opacity: 1, y: 0 },
+  initial: { y: 14 },
+  animate: { y: 0 },
   transition: { type: "spring" as const, stiffness: 170, damping: 26, delay: 0.12 + i * 0.06 },
 });
 
@@ -39,8 +40,8 @@ export default function AboutSheet({
   onResume: () => void;
 }) {
   // The satellite draws itself as the sheet rises, so the first screen shows
-  // what the paper is: an iridescent drawing, half on the paper, half seen
-  // through the card's frosted glass.
+  // what the paper is: an iridescent drawing, its foot
+  // just behind the card's frosted glass.
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {
     const t = window.setTimeout(() => setDrawn(true), 700);
@@ -58,20 +59,26 @@ export default function AboutSheet({
     <div className="relative z-[1] w-full flex flex-col items-center gap-6 md:gap-10 pt-6 md:pt-10">
       <GlassTitle
         as="h1"
-        text="Henry Kanaskie"
+        text={NAME}
         fontSize="clamp(2.6rem, 8.4vw, 8.5rem)"
         containerClassName="!pt-0 !pb-0 md:!pt-2"
         disableEntrance
         noWrap
       />
+      <p
+        className="sheet-text m-0 -mt-3 md:-mt-6 px-4 text-center font-[family-name:var(--font-elevated)]"
+        style={{ fontSize: "clamp(1.1rem, 1.9vw, 1.6rem)", lineHeight: 1.4, maxWidth: "min(46ch, 100%)", fontWeight: 500, color: "var(--ink)", textWrap: "balance" }}
+      >
+        {HEADLINE}
+      </p>
 
       <motion.div {...rise(0)} className="relative w-full max-w-[1180px] px-3 md:px-6">
-        {/* behind the glass (z -1 in the sheet's stacking context), straddling
-            the card's top-right edge */}
-        <div
+        {/* behind the glass (z -1 in the sheet's stacking context), standing on the
+            card's top-right edge, clear of the words */}
+        <div data-furniture
           aria-hidden
           className="pointer-events-none hidden md:block absolute"
-          style={{ right: "3%", top: 4, zIndex: -1 }}
+          style={{ right: "0%", top: -176, zIndex: -1 }}
         >
           <AnimatedSvg drawing="sat" size={56} drawn={drawn} rotate={-8} duration={4.5} />
         </div>
@@ -88,7 +95,7 @@ export default function AboutSheet({
                     alt="Henry Kanaskie"
                     fill
                     style={{ objectFit: "cover", objectPosition: "center top" }}
-                    sizes="(max-width: 768px) 68vw, 300px"
+                    sizes="(max-width: 768px) 50vw, 300px"
                     priority
                   />
                 </div>
