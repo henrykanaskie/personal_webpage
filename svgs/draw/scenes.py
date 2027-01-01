@@ -21,16 +21,12 @@ from iso import (P, Scene, add, box, circle3, contour_cylinder, cylinder, dashed
 OUT = Path(__file__).resolve().parent.parent / "svg_data"
 
 
-
-
-
 # Every drawing is one object, drawn like the site's other plates (the rocket,
 # the chip, the thruster): a real piece of hardware in three-quarter view, bold
 # outline, fine detail, its working parts showing. Each faces +x; the scenes
 # for right-column cards are mirrored so they face into their card.
 
 X_, Y_, Z_ = (1, 0, 0), (0, 1, 0), (0, 0, 1)
-
 
 
 def rrect_on(o, ex, ey, cx, cy, w, h, r, n=5):
@@ -52,67 +48,6 @@ def dash_rows(o, ex, ey, x0, y_top, width, rows, spacing, rng, indents=(0, 1, 1,
             out.append(plane_pts(o, ex, ey, [(x, y), (min(x + w, end), y)]))
             x += w + 0.55 * unit / 1.6
     return out
-
-
-
-# ── Monte Carlo: a Galton board ──────────────────────────────────────────────
-# The physical Monte Carlo machine: balls fall through a lattice of pegs into
-# bins. The bell curve printed on its back panel is the Gaussian; the piles
-# run past it on the left, the fat tail the engine exists to show.
-
-
-def monteCarlo():
-    s = Scene(mirror=False, seed=11, bold=0.45)
-    rng = s.rng
-    # the board faces the viewer: width along the screen-flat direction
-    EX = norm((1, -0.55, 0))  # across the board: turned a little from face-on
-    EN = norm((0.55, 1, 0))   # out of the board, toward the viewer
-    Wd, H = 42, 72
-    O = (0, 0, 0)          # bottom-left corner of the back panel's face
-    at = lambda a, z, n=0.0: add(O, add(mul(EX, a), add(mul(Z_, z), mul(EN, n))))
-
-    # base with feet
-    s.add(*rslab(at(-4, -5, -6), EX, EN, Z_, Wd + 8, 13, 5, r=2, shade=0.25, rng=rng))
-    # back panel with the Gaussian printed behind the bins
-    s.add(*rslab(at(0, 0, -2.5), EX, Z_, EN, Wd, H - 2, 2.5, r=0.4, shade=0, rng=rng))
-    BIN0, NB, BW = 1.9, 13, 2.93
-    counts = [1, 1, 2, 2, 3, 4, 6, 6, 5, 3, 1, 0, 0]
-    peak, mu, sd = 6.3, 6.95, 1.7
-    curve = [at(BIN0 + BW * q, 1.0 + 2.35 * peak * math.exp(-0.5 * ((q - mu) / sd) ** 2), 0.02) for q in [t / 8 for t in range(0, NB * 8 + 1)]]
-    s.add(dashed([P(c) for c in curve], 1.3, 0.9), outline=False)
-    R = 1.15
-    # hopper: two slanted boards and the balls waiting in it
-    for side in (-1, 1):
-        a = (Wd / 2 + side * 17, H - 6)
-        b = (Wd / 2 + side * 2.4, H - 18)
-        s.add([[P(at(a[0], a[1], 1.5)), P(at(b[0], b[1], 1.5))], [P(at(a[0] + side * 1.2, a[1] + 0.8, 1.5)), P(at(b[0] + side * 1.2, b[1] + 0.6, 1.5))]],
-              heavy=[[P(at(a[0], a[1], 1.5)), P(at(b[0], b[1], 1.5))]])
-    for row in range(4):
-        n = 13 - row * 3
-        for i in range(n):
-            s.add(*sphere(at(Wd / 2 - (n - 1) * R + i * 2 * R, H - 7.5 - row * 2.15, 1.5), R, rng, dots=5))
-    # peg lattice
-    top, rows, dy, dz = H - 22, 11, 2.93, 2.95
-    for k in range(rows):
-        n = k + 3
-        for i in range(n):
-            a = Wd / 2 + (i - (n - 1) / 2) * dy
-            s.add(*cylinder(at(a, top - k * dz, 1.2), at(a, top - k * dz, 2.4), 0.45, n=20))
-    for k, off in [(1, 0.5), (4, -1.5), (6, 1.5), (9, -0.5)]:
-        s.add(*sphere(at(Wd / 2 + off * dy, top - k * dz - dz / 2, 1.5), R, rng, dots=5))
-    # bins
-    for b in range(NB + 1):
-        s.add(*rslab(at(BIN0 + b * BW - 0.28, 0, 0), EX, Z_, EN, 0.56, 17, 3, r=0.2, shade=0, rng=rng))
-    for b, c in enumerate(counts):
-        for j in range(c):
-            s.add(*sphere(at(BIN0 + (b + 0.5) * BW, 1.25 + j * 2.35, 1.5), R, rng, dots=5))
-    # glass reflections
-    s.add([[P(at(5, 36, 3.2)), P(at(12, 47, 3.2))], [P(at(7, 34, 3.2)), P(at(11, 40, 3.2))], [P(at(33, 22, 3.2)), P(at(37, 29, 3.2))]], outline=False)
-    # side rails and the top cap
-    for a in (-3, Wd):
-        s.add(*rslab(at(a, 0, -2.5), EX, EN, Z_, 3, 6, H, r=0.8, shade=0.5, rng=rng))
-    s.add(*rslab(at(-4, H - 2, -3.5), EX, EN, Z_, Wd + 8, 8, 4, r=1.5, shade=0.25, rng=rng))
-    return s
 
 
 # ── Sprite Room: the laptop ──────────────────────────────────────────────────
@@ -345,75 +280,6 @@ def capMatch():
     return s
 
 
-# ── smallsh: the Teletype ────────────────────────────────────────────────────
-# A Teletype ASR-33 on its stand, the terminal Unix grew up on: prompts typed
-# out on the paper, a job sent to the background, and paper tape punched out
-# its side.
-
-
-def smallsh():
-    s = Scene(mirror=True, seed=2, bold=0.45)
-    rng = s.rng
-    Wd = 40
-
-    # the pedestal stand, with its shelf
-    s.add(*rbox((4, 6, 0), (20, Wd - 12, 2), r=1, shade=0.4, rng=rng))
-    for y in (7, Wd - 9):
-        s.add(*rbox((6, y, 2), (16, 2, 26), r=0.8, shade=0.5, rng=rng))
-    s.add(*rbox((6, 7, 12), (16, Wd - 14, 1.2), r=0.6, shade=0.3, rng=rng))
-    # paper roll behind the platen
-    s.add(*contour_cylinder((4, 6, 48), (4, Wd - 6, 48), 4.5, rings=0, bands=(0.03, 0.97), shade=0.5, rng=rng))
-    # the paper coming up behind the window, typed on
-    lean = norm((-0.15, 0, 1))
-    so = (9, 8, 44)
-    SW, SH = Wd - 16, 18
-    sheet = plane_pts(so, Y_, lean, [(0, 0), (SW, 0), (SW, SH), (0, SH), (0, 0)])
-    rows = []
-    for r in range(7):
-        y = SH - 2.6 - r * 2.2
-        rows.append(plane_pts(so, Y_, lean, [(1.5, y + 0.45), (2.3, y), (1.5, y - 0.45)]))
-        x = 3.2
-        end = 3.2 + (rng.uniform(5, SW - 7) if r < 6 else 2.5)
-        while x < end:
-            w = rng.uniform(0.7, 2.4)
-            rows.append(plane_pts(so, Y_, lean, [(x, y), (min(x + w, end), y)]))
-            x += w + 0.6
-        if r == 3:
-            rows.append(plane_pts(so, Y_, lean, [(end + 1, y + 0.5), (end + 1.6, y - 0.5)]))
-    s.add(rows + [sheet], Polygon(sheet))
-    # the main housing, its rounded hood and the clear window over the platen
-    s.add(*rbox((0, 0, 28), (30, Wd, 14), r=3, shade=0.6, rng=rng))
-    s.add(*rbox((3, 2, 42), (18, Wd - 4, 3), r=2.5, shade=0.3, rng=rng))
-    win = [(8.5, 7, 45.01), (8.5, Wd - 7, 45.01), (16, Wd - 7, 45.01), (16, 7, 45.01)]
-    s.add([[P(a), P(b)] for a, b in zip(win, win[1:] + win[:1])] + [[P((10, 9, 45.01)), P((12, 13, 45.01))], [P((10.5, 11, 45.01)), P((11.5, 13, 45.01))]], outline=False)
-    # the keyboard: four stepped rows of round keys on the front deck
-    s.add(*rbox((20, 2, 42), (10, Wd - 4, 0.8), r=1.5, shade=0.2, rng=rng))
-    for row in range(4):
-        x = 28.4 - row * 2.3
-        z = 42.8 + row * 0.35
-        n = 11 + (row == 1)
-        for i in range(n):
-            y = 5 + (i + (0.5 if row % 2 else 0)) * (Wd - 10) / 11.5
-            s.add(*contour_cylinder((x, y, z), (x, y, z + 0.8), 0.95, rings=0, shade=0, rng=rng))
-    # the paper tape punch on the near side, tape curling out of it
-    s.add(*rbox((10, Wd, 30), (14, 5, 12), r=1.5, shade=0.5, rng=rng))
-    tape = []
-    for i in range(40):
-        t = i / 39
-        tape.append((24 + 10 * t, Wd + 2.5 + 3 * math.sin(t * 2.5), 38 - 18 * t * t))
-    edge1 = [P(add(q, (0, -1.2, 0))) for q in tape]
-    edge2 = [P(add(q, (0, 1.2, 0))) for q in tape]
-    holes = []
-    for i in range(2, 38, 2):
-        for k in range(rng.randint(1, 4)):
-            q = add(tape[i], (0, -0.8 + k * 0.55, 0))
-            holes.append(circle3(q, X_, Y_, 0.18, 8))
-    s.add([edge1, edge2] + holes, Polygon(edge1 + edge2[::-1]).buffer(0), outline=False)
-    # the power knob and the base of the housing's front
-    s.add(*contour_cylinder((30, Wd - 5, 33), (31.3, Wd - 5, 33), 1.5, rings=0, shade=0, rng=rng))
-    return s
-
-
 def lerp3(a, b, t):
     return tuple(i + (j - i) * t for i, j in zip(a, b))
 
@@ -617,10 +483,8 @@ def gptScratch():
 SCENES = {
     "acclimate": acclimate,
     "spriteRoom": spriteRoom,
-    "monteCarlo": monteCarlo,
     "gptScratch": gptScratch,
     "capMatch": capMatch,
-    "smallsh": smallsh,
 }
 
 if __name__ == "__main__":

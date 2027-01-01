@@ -42,17 +42,11 @@
     "spriteRoom": {
       "keep": 1269
     },
-    "monteCarlo": {
-      "keep": 593
-    },
     "gptScratch": {
       "keep": 2266
     },
     "capMatch": {
       "keep": 400
-    },
-    "smallsh": {
-      "keep": 368
     },
     "groupStat": {
       "keep": 577
@@ -69,6 +63,24 @@
       "drop": [
         3504
       ]
+    },
+    "trashBot": {
+      "keep": 1050
+    },
+    "researchBrain": {
+      "keep": 809
+    },
+    "idella": {
+      "keep": 487
+    },
+    "orchestrate": {
+      "keep": 640
+    },
+    "growthApp": {
+      "keep": 620
+    },
+    "smallsh": {
+      "keep": 757
     }
   }
 }

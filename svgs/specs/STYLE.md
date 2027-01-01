@@ -53,3 +53,20 @@ Why each clause is there:
   trim keeps long lines first.
 - **Exploded view, schematic lines as engraving.** What lets a machine (the bee)
   and a diagram (the network) sit in one family.
+
+## Drawings made from 3D models
+
+TrashBot, Research Brain, Idella, Orchestrate, GrowthApp and smallsh are not
+prompted or traced. `svgs/draw/plates.py` builds each scene as a solid model and
+`svgs/draw/plate.py` engraves it: outlines, markings that hide behind what is in
+front of them, hatching that follows each surface, and cast shadows. To change
+one, edit its scene, then:
+
+```
+python svgs/draw/plates.py trashBot
+python svgs/convert.py trashBot
+```
+
+Each scene must show what the project does, so that someone who hasn't read the
+card can say what it is. Words are allowed only where they are the subject, as
+on the shell's screen.

@@ -16,13 +16,17 @@ const loaders = {
   gptScratch: () => import("@/svgs/gptScratchPaths").then((m) => m.gptScratchPaths),
   groundControl: () => import("@/svgs/groundControlPaths").then((m) => m.groundControlPaths),
   groupStat: () => import("@/svgs/groupStatPaths").then((m) => m.groupStatPaths),
-  monteCarlo: () => import("@/svgs/monteCarloPaths").then((m) => m.monteCarloPaths),
+  growthApp: () => import("@/svgs/growthAppPaths").then((m) => m.growthAppPaths),
+  idella: () => import("@/svgs/idellaPaths").then((m) => m.idellaPaths),
   nn: () => import("@/svgs/nnPaths").then((m) => m.nnPaths),
+  orchestrate: () => import("@/svgs/orchestratePaths").then((m) => m.orchestratePaths),
+  researchBrain: () => import("@/svgs/researchBrainPaths").then((m) => m.researchBrainPaths),
   rocket: () => import("@/svgs/rocketPaths").then((m) => m.rocketPaths),
   sat: () => import("@/svgs/satPaths").then((m) => m.satPaths),
   smallsh: () => import("@/svgs/smallshPaths").then((m) => m.smallshPaths),
   spriteRoom: () => import("@/svgs/spriteRoomPaths").then((m) => m.spriteRoomPaths),
   thruster: () => import("@/svgs/thrusterPaths").then((m) => m.thrusterPaths),
+  trashBot: () => import("@/svgs/trashBotPaths").then((m) => m.trashBotPaths),
 } satisfies Record<string, () => Promise<string[]>>;
 
 export type DrawingName = keyof typeof loaders;
