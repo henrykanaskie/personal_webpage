@@ -86,7 +86,7 @@ export default function AboutSheet({
   }, []);
 
   return (
-    <div className="relative z-[1] w-full flex flex-col items-center gap-6 pt-6">
+    <div className="relative z-[1] w-full flex flex-col items-center gap-6 pt-10 md:pt-6">
       <GlassTitle
         as="h1"
         text={NAME}
@@ -137,10 +137,10 @@ export default function AboutSheet({
               <motion.dl {...rise(2)} className="grid grid-cols-[86px_1fr] md:grid-cols-[104px_1fr] gap-x-4" style={{ borderTop: "1px solid var(--hair)" }}>
                 {SPEC.filter(([, v]) => v).map(([k, v]) => (
                   <div key={k} className="contents">
-                    <dt className="mono py-2.5" style={{ fontSize: 11, letterSpacing: "0.14em", color: "var(--ink-2)", borderBottom: "1px solid var(--hair)" }}>
+                    <dt className="mono py-2.5" style={{ fontSize: 12, letterSpacing: "0.12em", color: "var(--ink-2)", borderBottom: "1px solid var(--hair)" }}>
                       {k.toUpperCase()}
                     </dt>
-                    <dd className="py-2 m-0 font-[family-name:var(--font-elevated)]" style={{ fontSize: "clamp(0.92rem, 1.2vw, 1.05rem)", fontWeight: 500, color: "var(--ink)", borderBottom: "1px solid var(--hair)" }}>
+                    <dd className="py-2 m-0 font-[family-name:var(--font-elevated)]" style={{ fontSize: "clamp(1rem, 1.2vw, 1.05rem)", fontWeight: 500, color: "var(--ink)", borderBottom: "1px solid var(--hair)" }}>
                       {v}
                     </dd>
                   </div>
@@ -150,7 +150,7 @@ export default function AboutSheet({
               <motion.p
                 {...rise(3)}
                 className="m-0 font-[family-name:var(--font-elevated)]"
-                style={{ fontSize: "clamp(0.95rem, 1.25vw, 1.1rem)", lineHeight: 1.7, color: "var(--ink-2)", letterSpacing: "-0.005em" }}
+                style={{ fontSize: "clamp(1rem, 1.25vw, 1.1rem)", lineHeight: 1.7, color: "var(--ink-2)", letterSpacing: "-0.005em" }}
               >
                 {about}
               </motion.p>

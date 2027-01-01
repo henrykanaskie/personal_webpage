@@ -1,5 +1,6 @@
 "use client";
 
+import { spill } from "@/lib/spill";
 import Link from "next/link";
 import { useInViewFromBelow } from "@/hooks/useInViewFromBelow";
 import { useRef } from "react";
@@ -255,6 +256,10 @@ export default function ResumeClient() {
         </span>
 
         <ContactRow isDark={isDark} />
+        {/* A copy to keep or pass on: this page, which prints as a resume */}
+        <button type="button" onClick={() => window.print()} className={`${spill("pill", 3)} rounded-full px-5 py-2 font-semibold cursor-pointer text-[0.9rem]`}>
+          <span>Print or save as PDF</span>
+        </button>
       </motion.div>
 
       {/* ── Experience ── */}

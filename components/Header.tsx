@@ -319,21 +319,18 @@ export default function Header() {
             <SplitIcon opacity={[0.9, 0.55]} />
           </Link>
 
-          {/* Below the About card, whose own buttons are out of reach by then */}
-          {isCSPage && activeSection && activeSection !== "about" && (
-            <Link
-              href={LINKS.email}
-              className={`${spill("pill", 5)} px-5 py-2.5 rounded-full font-semibold text-base`}
-              style={{
-                opacity: navShown ? 1 : 0,
-                pointerEvents: navShown ? "auto" : "none",
-                visibility: navShown ? "visible" : "hidden",
-                transition: "opacity 0.3s ease, visibility 0.3s",
-              }}
-            >
-              <span>Email</span>
-            </Link>
-          )}
+          <Link
+            href={LINKS.email}
+            className={`${spill("pill", 5)} px-5 py-2.5 rounded-full font-semibold text-base`}
+            style={{
+              opacity: navShown ? 1 : 0,
+              pointerEvents: navShown ? "auto" : "none",
+              visibility: navShown ? "visible" : "hidden",
+              transition: "opacity 0.3s ease, visibility 0.3s",
+            }}
+          >
+            <span>Email</span>
+          </Link>
 
           <div
             className={`${spill("dot", 1)} flex items-center justify-center w-12 h-12 rounded-full shrink-0`}

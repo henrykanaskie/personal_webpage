@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useIsDark } from "@/hooks/useIsDark";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import GlassTitle from "@/components/GlassTitle";
-import { CS_SECTIONS, sectionHref, sectionLabel, type CsSection } from "@/lib/site";
+import { CS_SECTIONS, sectionHref, sectionLabel, type CsSection, LINKS } from "@/lib/site";
 import MiniFlight, { type MiniPrint } from "@/components/photo/MiniFlight";
 import PhotoTitle from "@/components/photo/PhotoTitle";
 import { photoTheme } from "@/components/photo/utils";
@@ -275,6 +275,14 @@ function CSSide({
             </Fragment>
           ))}
         </div>
+        <a
+          href={LINKS.email}
+          onClick={(e) => e.stopPropagation()}
+          className="sheet-text mt-5 lg:mt-4 px-3 py-2 underline underline-offset-4 decoration-1"
+          style={{ color: "var(--ink)", fontFamily: "var(--font-elevated)", fontSize: 15, fontWeight: 500 }}
+        >
+          Email
+        </a>
       </div>
     </motion.div>
   );
