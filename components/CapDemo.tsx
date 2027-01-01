@@ -142,14 +142,14 @@ export default function CapDemo() {
     : gap <= 0
       ? best.inRange
         ? "Your selection is the best possible with these parts."
-        : "Your selection is the closest these parts allow, but it is outside the allowed error."
+        : "No combination of these parts is within the allowed error. Your selection is the best compromise between distance and matching."
       : byHand.inRange && best.inRange
         ? unevenness(best) < unevenness(byHand)
           ? "Both are within the allowed error. The solver's parts are more evenly matched."
           : "Both are within the allowed error. The solver's set is closer to the target."
         : best.inRange
           ? "Your selection is outside the allowed error. The solver found one within it."
-          : "No combination of these parts is within the allowed error. The solver shows the closest.";
+          : "No combination of these parts is within the allowed error. The solver shows its best compromise between distance and matching.";
 
   return (
     <div className="mt-6 rounded-2xl p-4 md:p-6" style={{ border: "1px solid var(--hair)", background: "color-mix(in srgb, var(--paper) 55%, transparent)", color: "var(--ink)" }}>

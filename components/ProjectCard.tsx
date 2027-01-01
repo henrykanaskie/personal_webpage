@@ -141,7 +141,7 @@ const BubbleShell = memo(function BubbleShell({
           cursor: "pointer",
           pointerEvents: "auto",
           transformOrigin: showBelow ? "center top" : isRight ? "left center" : "right center",
-          zIndex: 9999999,
+          zIndex: 30,
           opacity: bud.glass,
           ...lens.style,
         }}
@@ -416,7 +416,7 @@ export default function ProjectCard({
             zIndex: 0,
           }}
         >
-          <AnimatedSvg drawing={drawing} size={62} drawn={drawn} duration={4} />
+          <AnimatedSvg drawing={drawing} size={project.drawingSize ?? 62} drawn={drawn} duration={4} />
         </div>
 
         <GlassCard className="p-5 md:p-8 flex flex-col" contentClassName="flex grow flex-col" style={{ flex: 1 }}>
@@ -444,7 +444,7 @@ export default function ProjectCard({
           <Thumbnail project={project} />
 
           {project.context && (
-            <p className="m-0 mb-1" style={{ fontSize: 13.5, fontWeight: 600, textAlign: "center", color: "var(--ink-2)" }}>
+            <p className="m-0 mb-1" style={{ fontSize: 13.5, fontWeight: 600, textAlign: "center", textWrap: "balance", color: "var(--ink-2)" }}>
               {project.context}
             </p>
           )}
@@ -563,7 +563,7 @@ function Thumbnail({ project }: { project: Project }) {
         className="picture-sheen pointer-events-none absolute inset-0 opacity-70 bg-[linear-gradient(180deg,rgba(255,255,255,0.28)_0%,rgba(255,255,255,0)_42%,rgba(20,30,60,0.10)_100%)] dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0)_38%,rgba(6,8,14,0.22)_100%)]"
       />
       {project.pictureNote && (
-        <span className="absolute left-2 top-2 rounded-md bg-black/70 px-2 py-0.5 text-[12px] leading-[1.5] text-white">{project.pictureNote}</span>
+        <span className="absolute bottom-2 left-2 rounded-md bg-black/70 px-2 py-0.5 text-[12px] leading-[1.5] text-white">{project.pictureNote}</span>
       )}
     </div>
   );

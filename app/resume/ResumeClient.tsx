@@ -239,7 +239,7 @@ export default function ResumeClient() {
           {NAME}, {LOCATION}
         </p>
         {/* Tagline */}
-        <span className="sheet-text inline-block px-4">
+        <span className="sheet-text inline-block px-4 max-w-[68ch] text-balance">
           <span
             className="bg-clip-text text-transparent text-center block"
             style={{

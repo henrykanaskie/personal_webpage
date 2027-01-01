@@ -4,7 +4,7 @@ import ResumeClient from "./ResumeClient";
 
 export const metadata: Metadata = {
   title: "Resume",
-  description: `Experience, projects, and education of ${NAME}, a machine learning researcher studying for an ${EDUCATION.degree} at Oregon State.`,
+  description: `Experience, projects, and education of ${NAME}, a machine learning researcher studying for an ${EDUCATION.degree.replace(" ", " in ")} at Oregon State.`,
 };
 
 export default function ResumePage() {

@@ -18,6 +18,8 @@ export interface Project {
   about: string;
   stack: string[];
   drawing: DrawingName;
+  /** Smaller than the usual 62 for a wide drawing, so it stays on the page and off the title. */
+  drawingSize?: number;
   /** A picture of it, 16:9: a real screen, or one made from its own code. */
   picture: string;
   pictureAlt: string;
@@ -49,7 +51,7 @@ export const PROJECTS: Project[] = [
   {
     id: "trashbot",
     title: "TrashBot: Robotic Waste Sorting",
-    context: "Robotics course, team of four",
+    context: "Machine learning and vision, on a robotics course team of four",
     line: "A system designed for a Franka robot arm to take an item from a person, classify it as recycling or trash, and place it in the matching bin.",
     about:
       "I was responsible for machine learning and computer vision, including the model that finds and classifies the item through a camera on the wrist. The current version has been tested in software and has not yet been verified on the robot.",
@@ -76,7 +78,7 @@ export const PROJECTS: Project[] = [
     id: "research-brain",
     title: "Research Brain: A Paper Library",
     line: "A local library for research papers with highlights, notes, search, and a map of related work.",
-    about: "The library is stored on my computer, and an AI model is sent passages from it only when I ask a question. A browser extension saves them, and the library connects each one to related work and to my notes.",
+    about: "The library is stored on my computer, and an AI model is sent passages from it only when I ask it to. A browser extension saves them, and the library connects each one to related work and to my notes.",
     stack: ["Python", "Chrome extension"],
     drawing: "researchBrain",
     picture: "/projects/research-brain.webp",
@@ -99,7 +101,7 @@ export const PROJECTS: Project[] = [
   {
     id: "pollinator-explorer",
     title: "Oregon Pollinator Explorer",
-    context: "Team of five",
+    context: "Data loading and part of the recommendation model, on a team of five",
     line: "A web app that recommends plants to support native bees in each Oregon county, built on Oregon Bee Atlas data.",
     about:
       "The app uses records of which bees visit which plants to suggest species for habitat restoration. I was one of five Oregon State students who built it, and I worked on parts of the recommendation model and how its data is loaded.",
@@ -113,7 +115,7 @@ export const PROJECTS: Project[] = [
   {
     id: "acclimate",
     title: "AccliMate: Codebase Onboarding Assistant",
-    context: "BeaverHacks 2026, team of four",
+    context: "Question answering and code search, on a BeaverHacks 2026 team of four",
     line: "A tool that answers questions about an unfamiliar codebase and cites the relevant lines.",
     about: "It splits source code along its functions and classes, retrieves the parts that relate to a question, and asks a language model to answer from them. I wrote the question answering and the agent that searches the code.",
     stack: ["Python", "FastAPI", "ChromaDB", "D3.js"],
@@ -163,6 +165,7 @@ export const PROJECTS: Project[] = [
     about: "The network, its weight initialization, and its training loop use no machine learning framework. I built it to understand how training works before relying on one.",
     stack: ["Python", "NumPy", "Pandas"],
     drawing: "nn",
+    drawingSize: 48,
     picture: "/projects/emnist.webp",
     pictureAlt: "Handwritten characters with the label the network gave each, and examples of letters and digits that share a shape.",
     repo: "https://github.com/henrykanaskie/emnist",
@@ -172,9 +175,10 @@ export const PROJECTS: Project[] = [
     title: "smallsh: A Unix Shell in C",
     context: "Operating systems course",
     line: "A Unix shell with background processes, I/O redirection, and signal handling.",
-    about: "It runs commands in the foreground or background, redirects input and output, replaces $$ with its process ID, and handles interrupt and stop signals itself.",
+    about: "It runs commands in the foreground or background, redirects input and output, replaces $$ with its process ID, and handles interrupt and stop signals itself. It is course work and has known limits.",
     stack: ["C", "POSIX"],
     drawing: "smallsh",
+    drawingSize: 50,
     picture: "/projects/smallsh.webp",
     pictureAlt: "A session in the shell, with its colon prompt.",
     repo: "https://github.com/henrykanaskie/small-shell",

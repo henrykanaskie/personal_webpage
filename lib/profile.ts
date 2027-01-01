@@ -25,6 +25,8 @@ export interface Role {
   end?: string;
   /** A current role; it can't also have an end date (test/facts.test.mjs). */
   current?: true;
+  /** The work in a few words, for "Now" in the About facts. Left out, it's the title. */
+  work?: string;
   location?: string;
   stack: string[];
   /** What was broken, what he did, what changed. Shown on /cs. */
@@ -41,16 +43,17 @@ export const ROLES: Role[] = [
     area: "Oregon State University",
     start: "May 2024",
     current: true,
+    work: "Machine learning research",
     location: "Corvallis, OR",
     stack: ["Python", "MATLAB", "OR-Tools"],
     story:
-      "I apply machine learning and signal processing to electric thrusters and plasma-based medicine. I have built data pipelines that extract thruster health information from noisy sensors, engineered features for a cancer-focused treatment model, and developed the optimization solver that became my honors thesis. I joined as an undergraduate and have continued as a graduate researcher since June 2026.",
+      "I apply machine learning and signal processing to electric thrusters and plasma-based medicine. I have built data pipelines that extract thruster health information from noisy sensors, engineered features for a cancer-focused treatment model, and developed the optimization solver that became my honors thesis. I joined as an undergraduate and now continue the work as a graduate researcher.",
     bullets: [
       "Developed a constraint solver with Google OR-Tools that selects matching-network capacitors from parts in stock, replacing manual selection. This became my honors thesis.",
       "Built a Python pipeline that extracts thruster health data from noisy sensor signals.",
       "Parallelized the lab's MATLAB signal processing to shorten the time between a run and its analysis.",
       "Engineered features from plasma treatment data for a cancer-focused predictive model.",
-      "Undergraduate researcher until June 2026, graduate researcher since.",
+      "Undergraduate researcher until June 2026, now a graduate researcher.",
     ],
   },
   {
