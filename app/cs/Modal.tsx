@@ -11,6 +11,7 @@ export default function Modal({
   label,
   onClose,
   className,
+  head,
   children,
 }: {
   /** What the pop-up is, for screen readers. */
@@ -18,6 +19,8 @@ export default function Modal({
   onClose: () => void;
   /** Sizing for the sheet, e.g. its max width. */
   className: string;
+  /** A bar that stays put while the rest scrolls. */
+  head?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const isDark = useIsDark();
@@ -45,12 +48,14 @@ export default function Modal({
         aria-modal="true"
         aria-label={label}
         tabIndex={-1}
-        className={`relative w-full ${className} outline-none max-h-[90vh] max-h-[90dvh] overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl glass-panel`}
-        style={{ backgroundColor: isDark ? "rgba(14,16,20,0.72)" : "rgba(255,255,255,0.55)" }}
+        className={`relative w-full ${className} outline-none flex flex-col max-h-[90vh] max-h-[90dvh] overflow-hidden rounded-3xl glass-panel`}
+        style={{ backgroundColor: isDark ? "rgba(14,16,20,0.9)" : "rgba(252,251,248,0.9)" }}
         onClick={(e) => e.stopPropagation()}
       >
         <GlassLayers />
-        {children}
+        {head && <div className="relative z-[1]">{head}</div>}
+        {/* the words scroll; the sheet's edge stays where it is */}
+        <div className="relative z-[1] min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">{children}</div>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { bestMatch, scoreChoice, type Match } from "@/lib/capMatch";
 import { spill } from "@/lib/spill";
 
@@ -13,7 +13,7 @@ const START_DRAWER = [1, 4.7, 10, 22, 47, 100, 220, 470];
 type Slots = [number, number, number, number];
 const SLOT_NAMES = ["A", "B", "C", "D"] as const;
 
-const pf = (v: number) => `${+v.toFixed(2)} pF`;
+const pf = (v: number) => (v > 0 && v < 0.005 ? "under 0.01 pF" : `${+v.toFixed(2)} pF`);
 /** Each pair's own mismatch and the pairs against each other: what the solver adds up. */
 const between = (m: Match) => Math.floor((Math.abs(m.a + m.c - m.b - m.d) * 100) / (m.a + m.b + m.c + m.d));
 
@@ -120,6 +120,10 @@ export default function CapDemo() {
   const [drawer, setDrawer] = useState(START_DRAWER);
   const [slots, setSlots] = useState<Slots>([22, 22, 4.7, 10]);
   const [solved, setSolved] = useState(false);
+  const answer = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (solved) answer.current?.focus({ preventScroll: true });
+  }, [solved]);
   const id = useId();
 
   // A slot whose part was taken out of the drawer uses the nearest one left
@@ -133,7 +137,9 @@ export default function CapDemo() {
   const verdict = !best
     ? ""
     : gap <= 0
-      ? "Your selection is the best possible with these parts."
+      ? best.inRange
+        ? "Your selection is the best possible with these parts."
+        : "Your selection is the closest these parts allow, but it is outside the allowed error."
       : byHand.inRange && best.inRange
         ? "Both are within the allowed error. The solver's set is better overall."
         : best.inRange
@@ -201,7 +207,11 @@ export default function CapDemo() {
         </div>
       </fieldset>
 
-      <div className="flex flex-col md:flex-row gap-8 mt-7">
+      {/* Above the two, so it's in view with them; the keyboard goes here from "Run solver" */}
+      <p ref={answer} tabIndex={-1} role="status" className="!mb-0 !mt-5 outline-none" style={{ fontWeight: 600 }}>
+        {solved ? verdict : ""}
+      </p>
+      <div className="flex flex-col md:flex-row gap-8 mt-5">
         <Result title="Your selection" m={byHand} target={target} allowed={allowed} />
         {solved && best ? (
           <Result title="Solver" m={best} target={target} allowed={allowed} />
@@ -216,9 +226,6 @@ export default function CapDemo() {
           </div>
         )}
       </div>
-      <p role="status" className="!mb-0 !mt-5" style={{ fontWeight: 500 }}>
-        {solved ? verdict : ""}
-      </p>
     </div>
   );
 }
