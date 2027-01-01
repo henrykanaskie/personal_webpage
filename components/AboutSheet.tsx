@@ -30,6 +30,32 @@ const rise = (i: number) => ({
   transition: { type: "spring" as const, stiffness: 170, damping: 26, delay: 0.12 + i * 0.06 },
 });
 
+/** The ways to reach me, in the About sheet and again at the foot of the page. */
+export function ContactButtons({ onEmail, onResume, className = "" }: { onEmail: () => void; onResume: () => void; className?: string }) {
+  const buttons = [
+    { label: "Email", onClick: onEmail },
+    { label: "LinkedIn", href: LINKS.linkedin },
+    { label: "GitHub", href: LINKS.github },
+    { label: "Resume", onClick: onResume },
+  ];
+  return (
+    <div className={`flex flex-wrap gap-x-6 gap-y-5 ${className}`}>
+      {buttons.map((b, i) => {
+        const cls = `${spill("pill", i + 2)} rounded-full px-5 py-2 font-semibold text-[0.9rem] transition-transform duration-200 hover:-translate-y-px active:translate-y-px cursor-pointer`;
+        return b.href ? (
+          <a key={b.label} href={b.href} target="_blank" rel="noopener noreferrer" className={cls}>
+            <span>{b.label}</span>
+          </a>
+        ) : (
+          <button key={b.label} type="button" onClick={b.onClick} className={cls}>
+            <span>{b.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function AboutSheet({
   about,
   onEmail,
@@ -47,13 +73,6 @@ export default function AboutSheet({
     const t = window.setTimeout(() => setDrawn(true), 700);
     return () => window.clearTimeout(t);
   }, []);
-
-  const buttons = [
-    { label: "Email", onClick: onEmail },
-    { label: "LinkedIn", href: LINKS.linkedin },
-    { label: "GitHub", href: LINKS.github },
-    { label: "Resume", onClick: onResume },
-  ];
 
   return (
     <div className="relative z-[1] w-full flex flex-col items-center gap-6 md:gap-10 pt-6 md:pt-10">
@@ -125,19 +144,8 @@ export default function AboutSheet({
                 {about}
               </motion.p>
 
-              <motion.div {...rise(4)} className="flex flex-wrap gap-x-6 gap-y-5 pt-2 pl-1">
-                {buttons.map((b, i) => {
-                  const cls = `${spill("pill", i + 2)} rounded-full px-5 py-2 font-semibold text-[0.9rem] transition-transform duration-200 hover:-translate-y-px active:translate-y-px cursor-pointer`;
-                  return b.href ? (
-                    <a key={b.label} href={b.href} target="_blank" rel="noopener noreferrer" className={cls}>
-                      <span>{b.label}</span>
-                    </a>
-                  ) : (
-                    <button key={b.label} type="button" onClick={b.onClick} className={cls}>
-                      <span>{b.label}</span>
-                    </button>
-                  );
-                })}
+              <motion.div {...rise(4)} className="pt-2 pl-1">
+                <ContactButtons onEmail={onEmail} onResume={onResume} />
               </motion.div>
             </div>
           </div>

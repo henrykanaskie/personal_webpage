@@ -96,7 +96,7 @@ function PhotoSide({
       />
 
       {/* Name */}
-      <div className="top-[calc(50%-15vw)] md:top-[calc(50%-max(70px,6.2vw))]" style={{ position: "absolute", left: "50%", transform: "translate(-50%,-50%)", whiteSpace: "nowrap" }}>
+      <div className="top-[calc(50%-min(15vw,18vh))] md:top-[calc(50%-max(70px,6.2vw))]" style={{ position: "absolute", left: "50%", transform: "translate(-50%,-50%)", whiteSpace: "nowrap" }}>
         <p
           style={{
             color: t.sub,
@@ -120,8 +120,9 @@ function PhotoSide({
           scroll={false}
           draggable={false}
           onClick={(e) => {
-            e.preventDefault();
             e.stopPropagation();
+            if (e.metaKey || e.ctrlKey || e.shiftKey) return; // a new tab
+            e.preventDefault();
             onGo();
           }}
           style={{ display: "block", textDecoration: "none" }}
@@ -130,9 +131,9 @@ function PhotoSide({
         </Link>
       </div>
 
-      {/* Chapters, mirroring the CS half's sections: hidden on mobile */}
+      {/* Chapters, mirroring the CS half's sections: only where half the screen has room */}
       <div
-        className="hidden md:flex"
+        className="hidden lg:flex"
         style={{
           position: "absolute",
           top: "calc(50% + max(72px, 6.4vw))",
@@ -149,8 +150,9 @@ function PhotoSide({
               href={`/photography/${c.id}`}
               scroll={false}
               onClick={(e) => {
-                e.preventDefault();
                 e.stopPropagation();
+                if (e.metaKey || e.ctrlKey || e.shiftKey) return; // a new tab
+                e.preventDefault();
                 onGo(c.id);
               }}
               className="photo-split-link"
@@ -220,8 +222,9 @@ function CSSide({
             draggable={false}
             aria-label="Computer Science"
             onClick={(e) => {
-              e.preventDefault();
               e.stopPropagation();
+              if (e.metaKey || e.ctrlKey || e.shiftKey) return; // a new tab
+              e.preventDefault();
               onGo();
             }}
             className="flex flex-col items-center"
@@ -231,9 +234,9 @@ function CSSide({
             ))}
           </Link>
         </h2>
-        {/* Horizontal nav: hidden on mobile */}
+        {/* Horizontal nav: only where half the screen has room */}
         <div
-          className="hidden md:flex"
+          className="hidden lg:flex"
           style={{
             marginTop: "clamp(1.6rem, 4vh, 3rem)",
             alignItems: "center",
@@ -247,8 +250,9 @@ function CSSide({
                 href={sectionHref(id)}
                 scroll={false}
                 onClick={(e) => {
-                  e.preventDefault();
                   e.stopPropagation();
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) return; // a new tab
+                  e.preventDefault();
                   onGo(id);
                 }}
                 className={`${spill("pill", i)} px-5 py-1.5 rounded-full font-semibold tracking-wide transition-transform duration-200 hover:-translate-y-px`}

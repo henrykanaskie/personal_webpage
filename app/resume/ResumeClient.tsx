@@ -9,10 +9,13 @@ import EducationCard from "@/components/EducationCard";
 import { GlassCard } from "@/lib/glass";
 import { useIsDark } from "@/hooks/useIsDark";
 import { rise, settle, leave } from "@/lib/motion";
-import { EDUCATION, HEADLINE, ROLES, roleDates, type Role } from "@/lib/profile";
+import { EDUCATION, HEADLINE, LOCATION, NAME, ROLES, roleDates, type Role } from "@/lib/profile";
 import { FEATURED, type Project } from "@/lib/projects";
 import StackTags from "@/components/StackTags";
 import { LINKS } from "@/lib/site";
+
+/** What the roles and projects on this page were built with. */
+const SKILLS = [...new Set([...ROLES, ...FEATURED].flatMap((x) => x.stack))];
 
 // ─── Section label with divider line ─────────────────────────────────────────
 
@@ -187,6 +190,9 @@ export default function ResumeClient() {
         transition={{ ...settle, delay: 0.1 }}
         className="-mt-4 md:-mt-20 flex flex-col items-center gap-4"
       >
+        <p className="sheet-text m-0 px-4 text-center" style={{ fontSize: "clamp(1.15rem, 2vw, 1.5rem)", fontWeight: 600, color: "var(--ink)" }}>
+          {NAME}, {LOCATION}
+        </p>
         {/* Tagline */}
         <span className="sheet-text inline-block px-4">
           <span
@@ -261,6 +267,16 @@ export default function ResumeClient() {
           {FEATURED.map((project) => (
             <ResumeProjectCard key={project.id} project={project} />
           ))}
+        </div>
+      </div>
+
+      {/* ── Skills ── */}
+      <div className="flex flex-col gap-4 md:gap-5">
+        <SectionLabel label="Skills" isDark={isDark} />
+        <div className="px-4 md:px-12 lg:px-20">
+          <GlassCard className="p-5 md:p-6">
+            <StackTags stack={SKILLS} />
+          </GlassCard>
         </div>
       </div>
 

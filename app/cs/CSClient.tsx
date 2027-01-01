@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import GlassTitle from "@/components/GlassTitle";
 import InfoBox from "@/components/InfoBox";
-import AboutSheet from "@/components/AboutSheet";
+import AboutSheet, { ContactButtons } from "@/components/AboutSheet";
 import ProjectCard from "@/components/ProjectCard";
 import EducationCard from "@/components/EducationCard";
 import { useContactForm } from "@/hooks/useContactForm";
@@ -41,7 +41,7 @@ function ScrollHint({ hidden }: { hidden: boolean }) {
       <span
         style={{
           color: "var(--ink-2)",
-          fontSize: "0.65rem",
+          fontSize: "0.75rem",
           fontWeight: 600,
           letterSpacing: "0.18em",
           textTransform: "uppercase",
@@ -99,6 +99,10 @@ export default function CSClient() {
   const [emailOpen, setEmailOpen] = useState(false);
   const [solverOpen, setSolverOpen] = useState(false);
   const contact = useContactForm();
+  const openEmail = () => {
+    setEmailOpen(true);
+    contact.begin();
+  };
 
   // Tell the header to hide its nav while a modal is open
   useEffect(() => {
@@ -118,7 +122,9 @@ export default function CSClient() {
       go(false);
       setSettled(true);
     }, 120);
-    const onBack = () => go(true);
+    const onBack = () => {
+      if (window.location.pathname === "/cs") go(true); // not when leaving the page
+    };
     window.addEventListener("popstate", onBack);
     return () => {
       window.clearTimeout(t);
@@ -142,15 +148,10 @@ export default function CSClient() {
       >
         <AboutSheet
           about={ABOUT}
-          onEmail={() => {
-            setEmailOpen(true);
-            contact.begin();
-          }}
+          onEmail={openEmail}
           onResume={() => setResumeOpen(true)}
         />
         <ScrollHint hidden={hasScrolled} />
-        {resumeOpen && <ResumeModal onClose={() => setResumeOpen(false)} />}
-        {emailOpen && <ContactModal form={contact} onClose={() => setEmailOpen(false)} />}
       </section>
 
       <SectionDivider />
@@ -201,7 +202,9 @@ export default function CSClient() {
         <EducationCard {...EDUCATION} />
       </section>
 
-      <div style={{ height: 100 }} />
+      <ContactButtons onEmail={openEmail} onResume={() => setResumeOpen(true)} className="justify-center px-4 pb-24" />
+      {resumeOpen && <ResumeModal onClose={() => setResumeOpen(false)} />}
+      {emailOpen && <ContactModal form={contact} onClose={() => setEmailOpen(false)} />}
     </div>
   );
 }

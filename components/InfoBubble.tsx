@@ -461,7 +461,7 @@ export function InfoBubble({
           </div>
           <div style={{ marginTop: 4 }}>
             <span className="relative inline-block">
-              <span className="text-black/60 dark:text-white/40" style={{ fontSize: 9, letterSpacing: "0.04em" }}>
+              <span className="text-black/60 dark:text-white/40" style={{ fontSize: 12, letterSpacing: "0.04em" }}>
                 {extraInfo.startDate} – {extraInfo.endDate}
               </span>
             </span>
@@ -489,7 +489,7 @@ export function InfoBubble({
                 key={tech.trim()}
                 className="text-black/90 dark:text-white/80 bg-black/[0.07] dark:bg-white/[0.06] border border-black/[0.18] dark:border-white/[0.08]"
                 style={{
-                  fontSize: 9,
+                  fontSize: 12,
                   fontFamily: "var(--font-elevated)",
                   padding: "2px 6px",
                   borderRadius: 6,
@@ -506,7 +506,7 @@ export function InfoBubble({
           {divider("7px 12px")}
           <BubbleFact label="Location" value={extraInfo.location} />
 
-          <DismissHint isMobile={isMobile} style={{ margin: "7px 0 0", fontSize: 9 }} />
+          <DismissHint isMobile={isMobile} style={{ margin: "7px 0 0", fontSize: 12 }} />
         </motion.div>
       </motion.div>
     </>

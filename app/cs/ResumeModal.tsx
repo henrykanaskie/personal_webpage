@@ -22,7 +22,7 @@ export default function ResumeModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal label="Resume" onClose={onClose} className="max-w-3xl">
       <div className="sticky top-0 z-10 flex justify-between items-center p-4">
-        <a href={LINKS.resumePdf} download className={`${spill("pill", 1)} flex items-center gap-2 px-4 py-2 rounded-full`}>
+        <a href={LINKS.resumePdf} download aria-label="Download PDF" className={`${spill("pill", 1)} flex items-center gap-2 px-4 py-2 rounded-full`}>
           <span
             className="flex items-center gap-2 bg-clip-text text-transparent"
             style={{
@@ -37,18 +37,19 @@ export default function ResumeModal({ onClose }: { onClose: () => void }) {
               <polyline points="7 10 12 15 17 10" />
               <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
-            Download PDF
+            {RESUME_PDF_FROM ? `${RESUME_PDF_FROM} PDF` : "Download PDF"}
           </span>
         </a>
+        {RESUME_PDF_FROM && (
+          <Link href="/resume" className={`${spill("pill", 2)} rounded-full px-5 py-2 text-[0.9rem] font-semibold`}>
+            <span>Current resume</span>
+          </Link>
+        )}
         <CloseButton onClick={onClose} />
       </div>
       {RESUME_PDF_FROM && (
         <p className="relative z-[1] m-0 px-4 pb-3 text-center" style={{ color: "var(--body-ink)", fontSize: 14 }}>
-          This PDF is from {RESUME_PDF_FROM}. My{" "}
-          <Link href="/resume" className="underline">
-            resume page
-          </Link>{" "}
-          has my current roles.
+          This PDF is from {RESUME_PDF_FROM}, before my current roles.
         </p>
       )}
       {inPage ? (
