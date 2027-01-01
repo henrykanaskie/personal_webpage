@@ -9,7 +9,8 @@
     "resume-pages": "node scripts/resume-pages.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit --incremental false",
-    "test": "node --test",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "playwright test",
     "optimize-photos": "node scripts/optimize-photos.mjs"
   },
   "type": "module",
@@ -23,7 +24,9 @@
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.11.0",
     "@hyzyla/pdfium": "^3.0.1",
+    "@playwright/test": "1.63.0",
     "@types/node": "^25.2.3",
     "@types/react": "^19.2.13",
     "@types/react-dom": "^19.2.3",

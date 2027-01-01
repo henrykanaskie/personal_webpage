@@ -1,0 +1,132 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { LEAD, PROJECTS } from "../../lib/projects";
+import { HEADLINE } from "../../lib/profile";
+
+const PAGES = ["/", "/cs", "/resume", "/photography", "/photography/all", "/photography/about", "/photography/astro"];
+
+test("the first projects are on the page, the rest behind a button, and a link opens the right one", async ({ page }) => {
+  await page.goto("/cs");
+  const last = PROJECTS[PROJECTS.length - 1];
+  for (const p of PROJECTS.slice(0, LEAD)) await expect(page.locator(`#${p.id}`)).toBeVisible();
+  await expect(page.locator(`#${last.id}`)).toBeHidden();
+  await page.getByText(`Show ${PROJECTS.length - LEAD} more projects`).click();
+  await expect(page.locator(`#${last.id}`)).toBeVisible();
+  await page.getByText("Show fewer projects").click();
+  await expect(page.locator(`#${last.id}`)).toBeHidden();
+
+  await page.goto("/resume");
+  await page.goto(`/cs#${last.id}`);
+  await expect(page.locator(`#${last.id}`)).toBeInViewport();
+  await page.goto("/resume");
+  await page.getByRole("link", { name: PROJECTS[1].title }).click();
+  await expect(page.locator(`#${PROJECTS[1].id}`)).toBeInViewport();
+  await page.goBack();
+  await expect(page).toHaveURL("/resume");
+});
+
+test("a card's bubbles say more and link out", async ({ page }) => {
+  await page.goto("/cs#capacitor-matching");
+  const [first, robot] = PROJECTS;
+  await page.getByRole("button", { name: `About ${first.title}` }).click();
+  await expect(page.getByText(first.about)).toBeVisible();
+  await page.getByRole("button", { name: `Links for ${first.title}` }).click();
+  await expect(page.getByRole("link", { name: `GitHub: ${first.title}` })).toHaveAttribute("href", first.repo!);
+  await page.getByRole("button", { name: `About ${robot.title}` }).click();
+  await expect(page.getByText("The code is private.")).toBeVisible();
+});
+
+test("cards side by side line up", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/cs");
+  await page.getByText(/Show \d+ more projects/).click();
+  for (const pair of [0, 2, 4, 6, 8, 10, 12].map((i) => PROJECTS.slice(i, i + 2))) {
+    const at = await Promise.all(
+      pair.map(async (p) => {
+        const card = page.locator(`#${p.id}`);
+        const [pic, button] = [await card.locator("img").boundingBox(), await card.getByRole("button", { name: `About ${p.title}` }).boundingBox()];
+        return { pic: Math.round(pic!.y), button: Math.round(button!.y + button!.height) };
+      }),
+    );
+    expect(Math.abs(at[0].pic - at[1].pic), `pictures of ${pair.map((p) => p.id)}`).toBeLessThanOrEqual(1);
+    expect(Math.abs(at[0].button - at[1].button), `buttons of ${pair.map((p) => p.id)}`).toBeLessThanOrEqual(6);
+  }
+});
+
+test("the capacitor demo opens from its card and solves, by keyboard too", async ({ page }) => {
+  await page.goto("/cs#capacitor-matching");
+  await page.getByRole("button", { name: "Try it" }).focus();
+  await page.keyboard.press("Enter");
+  const demo = page.getByRole("dialog", { name: "Try the capacitor solver" });
+  await demo.getByRole("button", { name: "Run solver" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(demo).toContainText("13.75 pF");
+  await demo.getByLabel("Target (pF)").fill("999999");
+  await expect(demo).toContainText("Still using 13.81");
+  await page.keyboard.press("Escape");
+  await expect(demo).toBeHidden();
+});
+
+test("every photograph is on one page, a click from the gallery", async ({ page }) => {
+  await page.goto("/photography");
+  await page.getByRole("link", { name: /See all \d+ photos/ }).click();
+  await expect(page).toHaveURL("/photography/all");
+  await page.getByRole("navigation", { name: "Jump to a chapter" }).getByRole("link", { name: "Astrophotography" }).click();
+  await expect(page.locator("#astrophotography")).toBeInViewport();
+});
+
+test("the gallery can be started without scrolling", async ({ page }) => {
+  await page.goto("/photography");
+  const before = await page.evaluate(() => scrollY);
+  await page.getByRole("button", { name: /fly through/ }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 100);
+});
+
+test("with scripts off, the words are still there", async ({ browser, baseURL }) => {
+  const page = await (await browser.newContext({ javaScriptEnabled: false, baseURL })).newPage();
+  await page.goto("/cs");
+  await expect(page.getByText(HEADLINE.replace(/'/g, "’")).or(page.getByText(HEADLINE)).first()).toBeVisible();
+  for (const p of PROJECTS) {
+    if (PROJECTS.indexOf(p) === LEAD) await page.getByText(/Show \d+ more projects/).click();
+    const line = page.getByText(p.line);
+    await expect(line).toBeVisible();
+    // nothing around it is waiting, see-through, for a script
+    expect(await line.evaluate((el) => { let o = 1; for (let e: Element | null = el; e; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; })).toBe(1);
+  }
+});
+
+for (const scheme of ["light", "dark"] as const)
+  test(`no page fails the accessibility scan (${scheme})`, async ({ browser, baseURL }) => {
+    test.setTimeout(150_000);
+    const page = await (await browser.newContext({ colorScheme: scheme, reducedMotion: "reduce", baseURL })).newPage();
+    const found: string[] = [];
+    for (const path of PAGES) {
+      await page.goto(path);
+      if (path === "/cs") await page.getByText(/Show \d+ more projects/).click();
+      await page.waitForTimeout(1500);
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      for (const v of violations) found.push(`${path} ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target} ${n.any[0]?.message ?? ""}`.slice(0, 220)).join(" | ")}`);
+    }
+    expect(found).toEqual([]);
+  });
+
+test("nothing is wider than the screen", async ({ page }) => {
+  for (const width of [320, 390, 820, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of PAGES) {
+      await page.goto(path);
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      expect(over, `${path} at ${width}`).toBeLessThanOrEqual(0);
+      // ... and no title runs off it, even where the page hides what would
+      const cut = await page.locator("main h1:visible, main h2:visible").evaluateAll((els) =>
+        els.filter((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right > innerWidth; }).map((el) => el.textContent),
+      );
+      expect(cut, `${path} at ${width}`).toEqual([]);
+      // ... and no picture or paragraph either
+      const off = await page.locator("main img:visible, main p:visible").evaluateAll((els) =>
+        els.filter((el) => { const r = el.getBoundingClientRect(); return !el.closest("[aria-hidden=true]") && r.width > 0 && (r.left < -1 || r.right > innerWidth + 1); }).map((el) => (el.getAttribute("alt") ?? el.textContent)?.slice(0, 40)),
+      );
+      if (path === "/cs" || path === "/resume") expect(off, `${path} at ${width}`).toEqual([]);
+    }
+  }
+});
