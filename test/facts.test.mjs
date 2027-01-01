@@ -64,7 +64,7 @@ test("every address inside the site leads somewhere", () => {
   const pages = new Set(["/", "/cs", "/resume", "/photography", "/photography/all", "/photography/about"]);
   for (const id of readFileSync("app/photography/data.ts", "utf8").matchAll(/^\s+id: "(.+)",/gm)) pages.add(`/photography/${id[1]}`);
   for (const file of sources.filter((f) => f.endsWith(".tsx"))) {
-    for (const [, to] of readFileSync(file, "utf8").matchAll(/href="(\/[^"]*)"/g)) {
+    for (const [, to] of readFileSync(file, "utf8").matchAll(/href(?:=|: )"(\/[^"]*)"/g)) {
       const [path, hash] = to.split("#");
       assert.ok(pages.has(path) || existsSync(`public${path}`), `${file} links to ${to}`);
       if (hash) assert.ok(ids.has(hash), `${file} links to ${to}`);
