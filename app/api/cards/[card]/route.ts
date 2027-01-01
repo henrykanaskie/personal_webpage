@@ -136,16 +136,13 @@ async function fetchLanguages(): Promise<{ dist: [string, number][]; bytes: numb
 
   const acc: Record<string, number> = {};
   let bytes = 0;
-  let counted = 0;
   for (const set of sets) {
     const kept = Object.entries(set).filter(([k]) => !EXCLUDE_LANGS.has(k));
     const sum = kept.reduce((a, [, v]) => a + v, 0);
     bytes += sum;
     if (sum < 500) continue;          // skip empty or placeholder repos
-    counted++;
     for (const [k, v] of kept) acc[k] = (acc[k] ?? 0) + v / sum;
   }
-  void counted;
   return { dist: Object.entries(acc).sort((a, b) => b[1] - a[1]), bytes };
 }
 

@@ -39,7 +39,7 @@ export default function AboutClient() {
   const isDark = useIsDark();
   const t = photoTheme(isDark);
 
-  const { values, update, status, setStatus, error, fieldErrors, focused, focusProps, honeypotProps, announcement, submit, emailInstead } = useContactForm();
+  const { values, update, status, setStatus, error, fieldErrors, focused, fieldProps, honeypotProps, announcement, submit, emailInstead } = useContactForm();
 
   const errorColor = isDark ? "rgb(255,150,150)" : "rgb(185,50,55)";
   const fieldStyle = (field: ContactField): React.CSSProperties => ({
@@ -277,15 +277,13 @@ export default function AboutClient() {
                 <span style={{ ...MONO, fontSize: 11, color: t.sub }}>{field}</span>
                 <input
                   id={`contact-${field}`}
-                  aria-invalid={!!fieldErrors[field]}
                   type={field === "email" ? "email" : "text"}
-                  autoComplete={field === "email" ? "email" : "name"}
                   value={values[field]}
                   onChange={(e) => update(field, e.target.value)}
-                  {...focusProps(field)}
+                  {...fieldProps(field)}
                   style={fieldStyle(field)}
                 />
-                {fieldErrors[field] && <span style={{ fontSize: 12, color: errorColor }}>{fieldErrors[field]}</span>}
+                {fieldErrors[field] && <span id={`${field}-error`} style={{ fontSize: 12, color: errorColor }}>{fieldErrors[field]}</span>}
               </label>
             ))}
           </div>
@@ -293,27 +291,25 @@ export default function AboutClient() {
             <span style={{ ...MONO, fontSize: 11, color: t.sub }}>Subject</span>
             <input
               id="contact-subject"
-              aria-invalid={!!fieldErrors.subject}
               type="text"
               value={values.subject}
               onChange={(e) => update("subject", e.target.value)}
-              {...focusProps("subject")}
+              {...fieldProps("subject")}
               style={fieldStyle("subject")}
             />
-            {fieldErrors.subject && <span style={{ fontSize: 12, color: errorColor }}>{fieldErrors.subject}</span>}
+            {fieldErrors.subject && <span id="subject-error" style={{ fontSize: 12, color: errorColor }}>{fieldErrors.subject}</span>}
           </label>
           <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <span style={{ ...MONO, fontSize: 11, color: t.sub }}>Message</span>
             <textarea
               id="contact-message"
-              aria-invalid={!!fieldErrors.message}
               rows={6}
               value={values.message}
               onChange={(e) => update("message", e.target.value)}
-              {...focusProps("message")}
+              {...fieldProps("message")}
               style={{ ...fieldStyle("message"), resize: "vertical", minHeight: 140 }}
             />
-            {fieldErrors.message && <span style={{ fontSize: 12, color: errorColor }}>{fieldErrors.message}</span>}
+            {fieldErrors.message && <span id="message-error" style={{ fontSize: 12, color: errorColor }}>{fieldErrors.message}</span>}
           </label>
 
           {status === "error" && <p style={{ margin: 0, fontSize: 14, color: errorColor }}>{error}</p>}

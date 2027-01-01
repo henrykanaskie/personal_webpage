@@ -21,9 +21,17 @@ function getClientIp(request: Request): string {
 }
 
 export async function POST(request: Request) {
+  const ip = getClientIp(request);
+  let counted = false;
+  // A message that never went out doesn't use up a try
+  const giveBack = () => {
+    const used = ipSubmissions.get(ip);
+    if (counted && used) used.count--;
+  };
   try {
-    const { name, email, subject, message, website, openForMs } =
-      await request.json();
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object") return NextResponse.json({ error: "All fields are required." }, { status: 400 });
+    const { name, email, subject, message, website, openForMs } = body;
 
     // Honeypot: bots fill this hidden field, humans never see it. A browser
     // can still fill it for someone, so it says the message didn't go.
@@ -65,7 +73,6 @@ export async function POST(request: Request) {
     }
 
     // Rate limiting, after the checks above so a typo doesn't use up a try
-    const ip = getClientIp(request);
     const now = Date.now();
     for (const [key, { resetAt }] of ipSubmissions) if (now >= resetAt) ipSubmissions.delete(key);
     const record = ipSubmissions.get(ip);
@@ -81,6 +88,8 @@ export async function POST(request: Request) {
       ipSubmissions.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
     }
 
+    counted = true;
+
     // The message still goes out without it, just with nothing to verify it by
     if (!CONTACT_SECRET) console.error("contact: CONTACT_SECRET is not set");
     resend ??= new Resend(process.env.RESEND_API_KEY);
@@ -94,8 +103,7 @@ export async function POST(request: Request) {
 
     if (error) {
       console.error("contact: Resend refused the message:", error.name);
-      const used = ipSubmissions.get(ip);
-      if (used) used.count--; // it never went out, so it doesn't count
+      giveBack();
       return NextResponse.json(
         { error: "The message didn't go through. Please try again, or email me instead." },
         { status: 502 }
@@ -104,6 +112,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true });
   } catch (err) {
+    giveBack();
     console.error("contact: failed:", err instanceof Error ? err.message : "unknown error");
     return NextResponse.json(
       { error: "The message didn't go through. Please try again, or email me instead." },

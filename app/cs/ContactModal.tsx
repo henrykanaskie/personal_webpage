@@ -22,12 +22,12 @@ export default function ContactModal({
   onClose: () => void;
 }) {
   const isDark = useIsDark();
-  const { values, update, status, error, fieldErrors, focused, focusProps, honeypotProps, announcement, submit, emailInstead } = form;
+  const { values, update, status, error, fieldErrors, focused, fieldProps, honeypotProps, announcement, submit, emailInstead } = form;
 
   const fieldStyle = (field: ContactField): React.CSSProperties => ({
     backgroundColor: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.02)",
     color: isDark ? "rgba(255,255,255,0.88)" : "rgba(20,28,48,0.75)",
-    fontSize: "0.95rem",
+    fontSize: 16, // less, and an iPhone zooms in on the field
     border: fieldErrors[field]
       ? `1px solid ${isDark ? "rgba(255,130,130,0.4)" : "rgba(200,60,60,0.3)"}`
       : focused === field
@@ -75,35 +75,30 @@ export default function ContactModal({
             {field === "message" ? (
               <textarea
                 id="message-message"
-                aria-invalid={!!fieldErrors.message}
                 rows={5}
                 value={values.message}
                 onChange={(e) => update("message", e.target.value)}
-                {...focusProps("message")}
+                {...fieldProps("message")}
                 className="w-full rounded-xl px-4 py-2.5 outline-none transition-colors resize-none glass-panel"
                 style={fieldStyle("message")}
               />
             ) : (
               <input
                 id={`message-${field}`}
-                aria-invalid={!!fieldErrors[field]}
                 type={field === "email" ? "email" : "text"}
                 value={values[field]}
                 onChange={(e) => update(field, e.target.value)}
-                {...focusProps(field)}
+                {...fieldProps(field)}
                 className="w-full rounded-xl px-4 py-2.5 outline-none transition-colors glass-panel"
                 style={fieldStyle(field)}
               />
             )}
             {fieldErrors[field] && (
               <p
-                className="bg-clip-text text-transparent"
+                id={`${field}-error`}
                 style={{
-                  WebkitBackgroundClip: "text",
-                  backgroundImage: isDark
-                    ? "linear-gradient(135deg, rgb(255,150,150), rgb(255,130,160))"
-                    : "linear-gradient(135deg, rgb(190,60,60), rgb(170,50,80))",
-                  fontSize: "0.72rem",
+                  color: isDark ? "rgb(255,150,150)" : "rgb(160,30,40)",
+                  fontSize: "0.85rem",
                   fontWeight: 500,
                   marginTop: 4,
                   marginBottom: 0,

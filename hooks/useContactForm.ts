@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { EMPTY_CONTACT, validateContact, type ContactErrors, type ContactField } from "@/lib/contact";
+import { CONTACT_FIELDS, EMPTY_CONTACT, validateContact, type ContactErrors, type ContactField } from "@/lib/contact";
 import { LINKS } from "@/lib/site";
 
 /** Where a half-written message waits while the tab is open. */
@@ -57,7 +57,8 @@ export function useContactForm() {
   };
 
   const begin = () => {
-    setStatus("idle");
+    setStatus((s) => (s === "sending" ? s : "idle")); // one still on its way isn't sent again
+    setFieldErrors({});
     openedAt.current = performance.now();
   };
 
@@ -65,7 +66,12 @@ export function useContactForm() {
     e.preventDefault();
     const errs = validateContact(values);
     setFieldErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+    const [first] = CONTACT_FIELDS.filter((f) => errs[f]);
+    if (first) {
+      (e.currentTarget as HTMLFormElement).querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
+    if (status === "sending") return;
     setStatus("sending");
     setError("");
     try {
@@ -105,7 +111,12 @@ export function useContactForm() {
     style: { position: "absolute", left: "-9999px", opacity: 0, pointerEvents: "none" },
   } as const;
 
-  const focusProps = (field: ContactField) => ({
+  /** What every field shares: its name, its error said with it, and its focus. */
+  const fieldProps = (field: ContactField) => ({
+    name: field,
+    autoComplete: field === "name" || field === "email" ? field : "off",
+    "aria-invalid": !!fieldErrors[field],
+    "aria-describedby": fieldErrors[field] ? `${field}-error` : undefined,
     onFocus: () => setFocused(field),
     onBlur: () => setFocused(null),
   });
@@ -116,5 +127,5 @@ export function useContactForm() {
   /** Opens the visitor's own mail app with what they've written so far. */
   const emailInstead = `${LINKS.email}?subject=${encodeURIComponent(values.subject)}&body=${encodeURIComponent(values.message)}`;
 
-  return { emailInstead, values, update, status, setStatus, error, fieldErrors, focused, focusProps, honeypotProps, announcement, begin, submit };
+  return { emailInstead, values, update, status, setStatus, error, fieldErrors, focused, fieldProps, honeypotProps, announcement, begin, submit };
 }
