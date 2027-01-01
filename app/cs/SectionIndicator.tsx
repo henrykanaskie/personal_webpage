@@ -1,8 +1,10 @@
 "use client";
 
+import { useIsDark } from "@/hooks/useIsDark";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CS_SECTIONS, sectionLabel, type CsSection } from "@/lib/site";
+import { goToCsSection } from "@/lib/csAddress";
 
 /**
  * Where the reader is on the CS page: the section whose top is above the
@@ -64,7 +66,11 @@ export function useSectionScroll() {
     };
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
+    // Cards open bubbles and images arrive, which moves the sections without a resize
+    const ro = new ResizeObserver(onResize);
+    ro.observe(document.body);
     return () => {
+      ro.disconnect();
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", onResize);
     };
@@ -77,12 +83,11 @@ export function useSectionScroll() {
 export default function SectionIndicator({
   active,
   fillRef,
-  isDark,
 }: {
   active: CsSection;
   fillRef: React.RefObject<HTMLDivElement | null>;
-  isDark: boolean;
 }) {
+  const isDark = useIsDark();
   return (
     <div
       className="hidden md:flex flex-col items-center"
@@ -178,7 +183,7 @@ export default function SectionIndicator({
               key={id}
               aria-label={`Go to ${sectionLabel(id)}`}
               aria-current={isActive ? "true" : undefined}
-              onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" })}
+              onClick={() => goToCsSection(id)}
               style={{
                 position: "relative",
                 zIndex: 1,

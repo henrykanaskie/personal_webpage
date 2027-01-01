@@ -7,16 +7,18 @@ import { motion } from "framer-motion";
 import { PhotographyFilmStripNav } from "./PhotographyFilmStripNav";
 import FeedbackToggle from "./photo/FeedbackToggle";
 import { photoTheme } from "./photo/utils";
-import { runThemeTransition } from "@/lib/themeTransition";
+import { runThemeTransition, warmTheme } from "@/lib/themeTransition";
+import { whenIdle } from "@/lib/idle";
 import { photo } from "@/lib/tokens";
 import { rememberTheme, startsDark } from "@/lib/theme";
-import { CS_SECTIONS, rememberCsSection, sectionLabel, type CsSection } from "@/lib/site";
+import { CS_SECTIONS, sectionHref, sectionLabel, type CsSection } from "@/lib/site";
+import { goToCsSection } from "@/lib/csAddress";
 import { spill } from "@/lib/spill";
 
 // ─── Navigation links ─────────────────────────────────────────────────────────
 
 const csNavLinks: { name: string; href: string; sectionId: CsSection | null }[] = [
-  ...CS_SECTIONS.map((id) => ({ name: sectionLabel(id), href: "/cs", sectionId: id })),
+  ...CS_SECTIONS.map((id) => ({ name: sectionLabel(id), href: sectionHref(id), sectionId: id })),
   { name: "Resume", href: "/resume", sectionId: null },
 ];
 
@@ -225,6 +227,9 @@ export default function Header() {
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, []);
 
+  // The other theme's pictures, once this page has gone quiet
+  useEffect(() => whenIdle(warmTheme), [pathname, isDark]);
+
   // The switch itself is the plate assembly (lib/themeTransition),
   // which starts from the toggle that was pressed.
   const toggleDarkMode = (e: React.MouseEvent<HTMLElement>) => {
@@ -354,14 +359,10 @@ export default function Header() {
                   href={link.href}
                   scroll={false}
                   onClick={(e) => {
-                    if (!link.sectionId) return;
-                    if (isCSPage) {
-                      e.preventDefault();
-                      document.getElementById(link.sectionId)?.scrollIntoView({ behavior: "smooth" });
-                    } else {
-                      // Navigating into /cs (e.g. from /resume): remember the target section
-                      rememberCsSection(link.sectionId);
-                    }
+                    // On /cs the section is already here; from elsewhere the link opens /cs at it
+                    if (!link.sectionId || !isCSPage || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                    e.preventDefault();
+                    goToCsSection(link.sectionId);
                   }}
                   className={`${spill("pill", i)}${active ? " is-current" : ""} px-7 py-3 rounded-full font-semibold text-lg transition-all duration-200`}
                   aria-current={active ? "page" : undefined}

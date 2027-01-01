@@ -6,7 +6,8 @@ import { useInViewFromBelow } from "@/hooks/useInViewFromBelow";
 import { useDrawOnView } from "@/hooks/useDrawOnView";
 import LiquidText from "./LiquidText";
 import AnimatedSvg from "./AnimatedSvg";
-import type { DrawingName } from "@/lib/drawingPaths";
+import StackTags from "./StackTags";
+import type { Project } from "@/lib/projects";
 import {
   VaporCloud,
   BubbleLayer,
@@ -23,56 +24,15 @@ import { GlassCard } from "@/lib/glass";
 import { rise, settle, leave } from "@/lib/motion";
 import { spill, spillSeed } from "@/lib/spill";
 
-// ─── Types ───
-
-type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
-
-export interface SvgConfig {
-  drawing: DrawingName;
-  size?: number;
-  rotate?: number;
-  offset?: { x?: number; y?: number };
-  corner: Corner;
-  drawDuration?: number;
-}
-
-export interface ProjectLinks {
-  githubUrl?: string;
-  siteUrl?: string;
-}
-
-export interface Project {
-  title: string;
-  techStack: string;
-  description: string;
-  thumbnail?: string;
-  links: ProjectLinks;
-  svgs?: SvgConfig[];
-}
-
-// ─── SVG corner positioning helper ───
-
-function cornerStyle(corner: Corner, offset?: { x?: number; y?: number }): React.CSSProperties {
-  const ox = offset?.x ?? 0;
-  const oy = offset?.y ?? 0;
-  const isTop = corner.startsWith("top");
-  const isRight = corner.endsWith("right");
-
-  return {
-    ...(isTop ? { top: `${10 + oy}px` } : { bottom: `${10 + oy}px` }),
-    ...(isRight ? { right: `${-20 + ox}px` } : { left: `${-20 + ox}px` }),
-    transformOrigin: `${isTop ? "top" : "bottom"} ${isRight ? "right" : "left"}`,
-  };
-}
-
 // ─── Dynamic bubble-mobile detection ───
 // Switches to below-card layout when there isn't enough room on either side
-// of the row for a side bubble (bubbleWidth 240 + gapFromCard 80 = 320px).
+// of the row for a side bubble (BUBBLE_WIDTH + gapFromCard 80).
 //
 // Uses offsetWidth (transform-agnostic) so it's never fooled by the card's
 // entry animation.
 
-const BUBBLE_EXTENSION = 320; // bubbleWidth(240) + gapFromCard(80)
+const BUBBLE_WIDTH = 280;
+const BUBBLE_EXTENSION = BUBBLE_WIDTH + 80; // and the gap from the card
 const SECTION_PADDING_RATIO = 0.05; // matches md:px-[5%]
 const ROW_GAP = 64; // matches md:gap-16
 
@@ -175,8 +135,8 @@ const BubbleShell = memo(function BubbleShell({
         style={{
           position: "absolute",
           ...(showBelow ? { left: "50%" } : isRight ? { right: 0 } : { left: 0 }),
-          width: showBelow ? "min(250px, 85vw)" : 250,
-          padding: "16px 20px",
+          width: showBelow ? "min(340px, 88vw)" : BUBBLE_WIDTH,
+          padding: "18px 22px",
           borderRadius: "40px",
           cursor: "pointer",
           pointerEvents: "auto",
@@ -222,9 +182,9 @@ function BubbleHeading({ label }: { label: string }) {
     <>
       <span className="relative inline-block">
         <span
-          className="text-black/50 dark:text-white/50"
           style={{
-            fontSize: 9.5,
+            color: "var(--ink-2)",
+            fontSize: 12,
             textTransform: "uppercase",
             letterSpacing: "0.1em",
           }}
@@ -237,89 +197,60 @@ function BubbleHeading({ label }: { label: string }) {
   );
 }
 
-const DISMISS_STYLE: React.CSSProperties = { margin: "8px 0 0", fontSize: 10, pointerEvents: "none" };
+const DISMISS_STYLE: React.CSSProperties = { margin: "8px 0 0", fontSize: 12, pointerEvents: "none" };
 
 const DescriptionBubbleContent = memo(function DescriptionBubbleContent({
-  description,
+  project,
   isMobile,
 }: {
-  description: string;
+  project: Project;
   isMobile: boolean | null;
 }) {
   return (
     <div style={{ position: "relative", zIndex: 1, textAlign: "center" }}>
       <BubbleHeading label="About" />
-      <p
-        className="font-[family-name:var(--font-elevated)]"
-        style={{
-          margin: 0,
-          fontSize: 12,
-          lineHeight: 1.65,
-          textAlign: "left",
-          color: "var(--body-ink)",
-        }}
-      >
-        {description}
-      </p>
+      {[project.context, project.about, !project.repo && "The code is private."].filter(Boolean).map((text, i) => (
+        <p
+          key={i}
+          className="font-[family-name:var(--font-elevated)]"
+          style={{
+            margin: i ? "8px 0 0" : 0,
+            fontSize: 14.5,
+            fontWeight: text === project.context ? 600 : 400,
+            lineHeight: 1.55,
+            textAlign: "left",
+            color: "var(--body-ink)",
+          }}
+        >
+          {text}
+        </p>
+      ))}
       <DismissHint isMobile={isMobile} style={DISMISS_STYLE} />
     </div>
   );
 });
 
-function LinkOrPlaceholder({ url, label }: { url?: string; label: string }) {
-  if (url) {
-    return (
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={(e) => e.stopPropagation()}
-        style={{ pointerEvents: "auto" }}
-        className={`${spill("short", spillSeed(label))} rounded-full px-3 py-1 transition-transform duration-200 hover:-translate-y-px`}
-      >
-        <span
-          style={{
-            fontSize: 10.5,
-            fontWeight: 600,
-            fontFamily: "var(--font-elevated)",
-            letterSpacing: "0.04em",
-          }}
-        >
-          {label}
-        </span>
-      </a>
-    );
-  }
+function BubbleLink({ url, label, about }: { url: string; label: string; about: string }) {
   return (
-    <span className="flex items-center gap-2">
-      <span
-        className="text-black/30 dark:text-white/30"
-        style={{
-          fontSize: 10,
-          fontFamily: "var(--font-elevated)",
-          letterSpacing: "0.04em",
-        }}
-      >
-        {label}
-      </span>
-      <span
-        className="bg-black/20 dark:bg-white/20"
-        style={{
-          width: 24,
-          height: 1,
-          display: "inline-block",
-          borderRadius: 1,
-        }}
-      />
-    </span>
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`${label}: ${about}`}
+      onClick={(e) => e.stopPropagation()}
+      style={{ pointerEvents: "auto", fontSize: 14, fontWeight: 600 }}
+      className={`${spill("short", spillSeed(label))} rounded-full px-4 py-2 transition-transform duration-200 hover:-translate-y-px`}
+    >
+      <span className="relative z-10">{label}</span>
+    </a>
   );
 }
 
 const LinksBubbleContent = memo(function LinksBubbleContent({
-  links,
+  project,
   isMobile,
 }: {
-  links: ProjectLinks;
+  project: Project;
   isMobile: boolean | null;
 }) {
   return (
@@ -330,12 +261,13 @@ const LinksBubbleContent = memo(function LinksBubbleContent({
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          gap: 6,
+          gap: 12,
+          marginTop: 14,
           pointerEvents: "auto",
         }}
       >
-        <LinkOrPlaceholder url={links.githubUrl} label="GitHub" />
-        <LinkOrPlaceholder url={links.siteUrl} label="Live Site" />
+        {project.repo && <BubbleLink url={project.repo} label="GitHub" about={project.title} />}
+        {project.site && <BubbleLink url={project.site} label="Live Site" about={project.title} />}
       </div>
       <DismissHint isMobile={isMobile} style={DISMISS_STYLE} />
     </div>
@@ -351,21 +283,22 @@ const BUBBLE_TOP_GAP = 16;
 const BUBBLE_BOTTOM_GAP = 20;
 
 const toggleClass =
-  "group px-4 py-1.5 rounded-full text-xs font-semibold transition-transform duration-200 hover:-translate-y-px";
+  "group px-4 py-2 rounded-full text-[13px] font-semibold cursor-pointer transition-transform duration-200 hover:-translate-y-px";
 
+/** One project: what it is at a glance, more in its About bubble, and where to find it. */
 export default function ProjectCard({
-  title,
-  techStack,
-  description,
-  thumbnail,
-  links,
-  svgs = [],
+  project,
   bubbleSide = "right",
   numCardsInRow = 2,
-}: Project & {
+  onDemo,
+}: {
+  project: Project;
   bubbleSide?: "left" | "right";
   numCardsInRow?: number;
+  /** Opens the project's demo, if it has one. */
+  onDemo?: () => void;
 }) {
+  const { title, drawing } = project;
   const boxRef = useRef<HTMLDivElement>(null);
   const isMobile = useBubbleMobile(boxRef, numCardsInRow);
   const isInView = useInViewFromBelow(boxRef, isMobile ? 0.2 : 0.15);
@@ -406,7 +339,7 @@ export default function ProjectCard({
   })();
 
   return (
-    <div className="flex flex-col items-center w-full md:w-auto">
+    <div id={project.id} className="flex flex-col items-center w-full md:w-auto" style={{ scrollMarginTop: 90 }}>
       {about.vaporOrigin && <VaporCloud origin={about.vaporOrigin} onComplete={about.handleVaporDone} />}
       {linksBubble.vaporOrigin && <VaporCloud origin={linksBubble.vaporOrigin} onComplete={linksBubble.handleVaporDone} />}
 
@@ -424,38 +357,32 @@ export default function ProjectCard({
           zIndex: anyBubbleOpen ? 10 : "auto",
           display: "flex",
           flexDirection: "column",
+          flexGrow: 1,
           willChange: "transform",
         }}
-        className="w-[calc(100%-2rem)] mx-auto md:mx-0 md:w-[420px] lg:w-[460px] min-h-[280px] md:min-h-[320px]"
+        className="w-[calc(100%-2rem)] mx-auto md:mx-0 md:w-[min(420px,calc((90vw-4rem)/2))] lg:w-[min(460px,calc((90vw-4rem)/2))] min-h-[280px] md:min-h-[320px]"
       >
-        {/* Drawings at the card's corners */}
-        {svgs.map((svg, i) => (
-          <motion.div
-            key={i}
-            className="hidden md:block"
-            initial={{ opacity: 0 }}
-            animate={isInView ? { opacity: 1 } : { opacity: 0 }}
-            exit={{ opacity: 0, transition: { duration: 0.15 } }}
-            transition={{ duration: 1.2, ease: "easeInOut" }}
-            style={{
-              position: "absolute",
-              ...cornerStyle(svg.corner, svg.offset),
-              pointerEvents: "none",
-              zIndex: 0,
-            }}
-          >
-            <AnimatedSvg
-              drawing={svg.drawing}
-              size={svg.size ?? 60}
-              drawn={drawn}
-              rotate={svg.rotate ?? 0}
-              duration={svg.drawDuration ?? 3}
-            />
-          </motion.div>
-        ))}
+        {/* Its drawing, centred a little up and out from the card's outer corner so it clears the title */}
+        <div
+          aria-hidden
+          data-furniture
+          className="hidden min-[1180px]:block"
+          style={{
+            position: "absolute",
+            top: -28,
+            [bubbleSide]: "clamp(-76px, (1090px - 100vw) / 5, -20px)",
+            transformOrigin: `top ${bubbleSide}`,
+            pointerEvents: "none",
+            zIndex: 0,
+          }}
+        >
+          <AnimatedSvg drawing={drawing} size={62} drawn={drawn} duration={4} />
+        </div>
 
-        <GlassCard className="p-5 md:p-8" style={{ flex: 1 }}>
-          <h2
+        <GlassCard className="p-5 md:p-8 flex flex-col" contentClassName="flex grow flex-col" style={{ flex: 1 }}>
+          {/* two lines of room from tablets up, so pictures side by side line up */}
+          <h3
+            className="md:flex md:min-h-[2lh] md:items-center md:justify-center"
             style={{
               marginTop: 0,
               marginBottom: "4px",
@@ -468,45 +395,36 @@ export default function ProjectCard({
             <span className="relative inline-block">
               <LiquidText text={title} />
             </span>
-          </h2>
+          </h3>
 
-          {/* Tech Stack */}
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 4,
-              justifyContent: "center",
-              marginBottom: 12,
-            }}
-          >
-            {techStack.split(",").map((tech) => (
-              <span
-                key={tech.trim()}
-                className="text-black/70 dark:text-white/70 bg-black/[0.04] dark:bg-white/[0.06] border border-black/[0.06] dark:border-white/[0.08]"
-                style={{
-                  fontSize: 11,
-                  fontFamily: "var(--font-elevated)",
-                  padding: "2px 6px",
-                  borderRadius: 6,
-                  letterSpacing: "0.04em",
-                }}
-              >
-                {tech.trim()}
-              </span>
-            ))}
+          <div className="flex justify-center mb-3">
+            <StackTags stack={project.stack} />
           </div>
 
-          <Thumbnail src={thumbnail} title={title} />
+          <Thumbnail project={project} />
+
+          <p
+            className="m-0 font-[family-name:var(--font-elevated)]"
+            style={{ fontSize: 15.5, lineHeight: 1.5, textAlign: "center", textWrap: "pretty", color: "var(--body-ink)" }}
+          >
+            {project.line}
+          </p>
 
           {/* Bubble toggles */}
-          <div className="mt-6 mb-1 flex justify-center gap-9">
-            <button aria-expanded={about.isBubbleOpen} onClick={about.isBubbleOpen ? about.requestPop : about.openBubble} className={`${spill("short", seed)} ${toggleClass}`}>
+          <div className="mt-auto pt-5 mb-1 flex flex-wrap justify-center gap-x-8 gap-y-3">
+            <button aria-label={`${about.isBubbleOpen ? "Close: " : ""}About ${title}`} aria-expanded={about.isBubbleOpen} onClick={about.isBubbleOpen ? about.requestPop : about.openBubble} className={`${spill("short", seed)} ${toggleClass}`}>
               <span className="relative z-10">{about.isBubbleOpen ? "Close" : "About"}</span>
             </button>
-            <button aria-expanded={linksBubble.isBubbleOpen} onClick={linksBubble.isBubbleOpen ? linksBubble.requestPop : linksBubble.openBubble} className={`${spill("short", seed + 1)} ${toggleClass}`}>
-              <span className="relative z-10">{linksBubble.isBubbleOpen ? "Close" : "Links"}</span>
-            </button>
+            {(project.repo || project.site) && (
+              <button aria-label={`${linksBubble.isBubbleOpen ? "Close: " : ""}Links for ${title}`} aria-expanded={linksBubble.isBubbleOpen} onClick={linksBubble.isBubbleOpen ? linksBubble.requestPop : linksBubble.openBubble} className={`${spill("short", seed + 1)} ${toggleClass}`}>
+                <span className="relative z-10">{linksBubble.isBubbleOpen ? "Close" : "Links"}</span>
+              </button>
+            )}
+            {project.demo && (
+              <button onClick={onDemo} aria-haspopup="dialog" className={`${spill("short", seed + 2)} ${toggleClass}`}>
+                <span className="relative z-10">Try it</span>
+              </button>
+            )}
           </div>
         </GlassCard>
 
@@ -523,7 +441,7 @@ export default function ProjectCard({
                 desktopYOffset={aboutShift}
                 onHeightChange={onAboutHeight}
               >
-                <DescriptionBubbleContent description={description} isMobile={isMobile} />
+                <DescriptionBubbleContent project={project} isMobile={isMobile} />
               </BubbleShell>
             )}
           </AnimatePresence>
@@ -540,7 +458,7 @@ export default function ProjectCard({
                 mobileYOffset={bothBubblesOpen ? stackedOffset : 0}
                 onHeightChange={onLinksHeight}
               >
-                <LinksBubbleContent links={links} isMobile={isMobile} />
+                <LinksBubbleContent project={project} isMobile={isMobile} />
               </BubbleShell>
             )}
           </AnimatePresence>
@@ -561,51 +479,40 @@ export default function ProjectCard({
   );
 }
 
-// The thumbnail sits behind the same glass as the card, so it reads as
-// embedded rather than pasted on. Static, no hover state.
-function Thumbnail({ src, title }: { src?: string; title: string }) {
+// The picture sits behind the same glass as the card, so it reads as embedded
+// rather than pasted on. Static, no hover state.
+function Thumbnail({ project }: { project: Project }) {
   return (
     <div
-      className="relative bg-black/[0.06] dark:bg-white/[0.05] shadow-[inset_0_0_0_1px_rgba(20,30,60,0.10),0_6px_18px_-12px_rgba(20,30,60,0.45)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09),0_6px_18px_-10px_rgba(0,0,0,0.7)]"
+      className="relative shrink-0 bg-black/[0.03] dark:bg-white/[0.03] shadow-[inset_0_0_0_1px_rgba(20,30,60,0.10)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.09)]"
       style={{
         borderRadius: 12,
         overflow: "hidden",
         width: "100%",
         aspectRatio: "16 / 9",
-        marginBottom: 16,
+        marginBottom: 14,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      {src ? (
-        <>
-          <img
-            src={src}
-            alt={`${title} preview`}
-            loading="lazy"
-            decoding="async"
-            width={1600}
-            height={900}
-            className="h-full w-full object-cover block saturate-[0.82] contrast-[1.02]"
-          />
-          {/* specular sheen, matching the glass surfaces around it */}
-          <span
-            aria-hidden
-            className="pointer-events-none absolute inset-0 opacity-70 bg-[linear-gradient(180deg,rgba(255,255,255,0.28)_0%,rgba(255,255,255,0)_42%,rgba(20,30,60,0.10)_100%)] dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0)_38%,rgba(6,8,14,0.22)_100%)]"
-          />
-        </>
-      ) : (
-        <span
-          className="text-black/20 dark:text-white/20"
-          style={{
-            fontSize: 11,
-            letterSpacing: "0.1em",
-            textTransform: "uppercase",
-          }}
-        >
-          Preview
-        </span>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={project.picture}
+        alt={project.pictureAlt}
+        loading="lazy"
+        decoding="async"
+        width={1600}
+        height={900}
+        className="h-full w-full object-cover block saturate-[0.82] contrast-[1.02]"
+      />
+      {/* specular sheen, matching the glass surfaces around it */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 opacity-70 bg-[linear-gradient(180deg,rgba(255,255,255,0.28)_0%,rgba(255,255,255,0)_42%,rgba(20,30,60,0.10)_100%)] dark:bg-[linear-gradient(180deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0)_38%,rgba(6,8,14,0.22)_100%)]"
+      />
+      {project.pictureNote && (
+        <span className="absolute left-2 top-2 rounded-md bg-black/70 px-2 py-0.5 text-[12px] leading-[1.5] text-white">{project.pictureNote}</span>
       )}
     </div>
   );

@@ -44,11 +44,13 @@ export function GlassLayers({
 
 export function GlassCard({
   className = "",
+  contentClassName,
   style,
   refractionSide,
   children,
 }: {
   className?: string;
+  contentClassName?: string;
   style?: React.CSSProperties;
   refractionSide?: "left" | "right";
   children: React.ReactNode;
@@ -56,7 +58,7 @@ export function GlassCard({
   return (
     <div style={{ position: "relative", borderRadius: "24px", ...style }} data-liquid className={`glass-panel ${className}`}>
       <GlassLayers refractionSide={refractionSide} />
-      <div style={{ position: "relative", zIndex: 1 }}>{children}</div>
+      <div className={contentClassName} style={{ position: "relative", zIndex: 1 }}>{children}</div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import GlassTitle from "@/components/GlassTitle";
@@ -7,33 +8,31 @@ import InfoBox from "@/components/InfoBox";
 import AboutSheet from "@/components/AboutSheet";
 import ProjectCard from "@/components/ProjectCard";
 import EducationCard from "@/components/EducationCard";
-import PartsList from "@/components/PartsList";
-import { useIsDark } from "@/hooks/useIsDark";
 import { useContactForm } from "@/hooks/useContactForm";
-import { CS_SCROLL_KEY, EDUCATION } from "@/lib/site";
-import { ABOUT, EXPERIENCE, PROJECTS } from "./content";
+import { keepAddress, scrollToId } from "@/lib/csAddress";
+import { EDUCATION } from "@/lib/profile";
+import { LEAD, PROJECTS, type Project } from "@/lib/projects";
+import { spill } from "@/lib/spill";
+import { ABOUT, EXPERIENCE } from "./content";
 import SectionIndicator, { useSectionScroll } from "./SectionIndicator";
 import ResumeModal from "./ResumeModal";
 import ContactModal from "./ContactModal";
 
+// Fetched when somebody opens it
+const SolverModal = dynamic(() => import("./SolverModal"), { ssr: false });
+
 function SectionDivider() {
   return (
-    <div className="w-full px-[5%] my-12 md:my-24" aria-hidden>
+    <div className="w-full px-[5%] my-10 md:my-16" aria-hidden>
       <div className="dot-rule" />
     </div>
   );
 }
 
-// Two cards per row keeps each card at full width and leaves room for the
-// side bubbles; a trailing odd card simply centres itself.
-const CARDS_PER_ROW = 2;
-const PROJECT_ROWS = Array.from({ length: Math.ceil(PROJECTS.length / CARDS_PER_ROW) }, (_, i) =>
-  PROJECTS.slice(i * CARDS_PER_ROW, (i + 1) * CARDS_PER_ROW),
-);
-
 function ScrollHint({ hidden }: { hidden: boolean }) {
   return (
     <motion.div
+      data-furniture
       animate={{ opacity: hidden ? 0 : 1 }}
       transition={{ duration: 0.6, ease: "easeOut" }}
       className="relative z-[1] flex flex-col items-center gap-1 pointer-events-none select-none -mt-4 md:-mt-12"
@@ -77,53 +76,69 @@ function ScrollHint({ hidden }: { hidden: boolean }) {
   );
 }
 
+/** Cards two to a row, which keeps each at full width and leaves room for its side bubble. */
+function ProjectRows({ projects, onDemo }: { projects: Project[]; onDemo: () => void }) {
+  const rows = Array.from({ length: Math.ceil(projects.length / 2) }, (_, i) => projects.slice(i * 2, i * 2 + 2));
+  return (
+    <div className="flex flex-col gap-14 md:gap-20 w-full">
+      {rows.map((row) => (
+        <div key={row[0].id} className="flex flex-col items-center gap-14 md:flex-row md:items-stretch md:justify-center md:gap-16 w-full">
+          {row.map((project, i) => (
+            <ProjectCard key={project.id} project={project} bubbleSide={i < row.length / 2 ? "left" : "right"} numCardsInRow={row.length} onDemo={onDemo} />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function CSClient() {
-  const isDark = useIsDark();
   const { active, hasScrolled, fillRef } = useSectionScroll();
 
   const [resumeOpen, setResumeOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
+  const [solverOpen, setSolverOpen] = useState(false);
   const contact = useContactForm();
 
   // Tell the header to hide its nav while a modal is open
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("csModal", { detail: { open: resumeOpen || emailOpen } }));
-  }, [resumeOpen, emailOpen]);
+    window.dispatchEvent(new CustomEvent("csModal", { detail: { open: resumeOpen || emailOpen || solverOpen } }));
+  }, [resumeOpen, emailOpen, solverOpen]);
 
-  // Scroll to a section after navigating from another page (e.g. from /resume).
-  // Do NOT rely on URL hashes (mobile can preserve them and cause random jumps).
+  // Open at the address: /cs#experience, or a project's /cs#trashbot. After the
+  // page's entrance, so the target is where it will stay; again on back/forward.
+  const [settled, setSettled] = useState(false);
   useEffect(() => {
-    history.scrollRestoration = "manual";
-
-    // Clear any stale hash so it can't trigger browser anchor behavior.
-    if (window.location.hash) {
-      history.replaceState(null, "", "/cs");
-    }
-
-    const targetId = sessionStorage.getItem(CS_SCROLL_KEY);
-    sessionStorage.removeItem(CS_SCROLL_KEY);
-
-    if (targetId) {
-      setTimeout(() => {
-        document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
-      }, 350);
-    } else {
-      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    }
+    const go = (smooth: boolean) => {
+      const id = window.location.hash.slice(1);
+      if (!id || !scrollToId(id, smooth)) window.scrollTo({ top: 0, behavior: "instant" });
+    };
+    go(false);
+    const t = window.setTimeout(() => {
+      go(false);
+      setSettled(true);
+    }, 120);
+    const onBack = () => go(true);
+    window.addEventListener("popstate", onBack);
+    return () => {
+      window.clearTimeout(t);
+      window.removeEventListener("popstate", onBack);
+    };
   }, []);
+  useEffect(() => {
+    if (settled) keepAddress(active);
+  }, [settled, active]);
 
   return (
     <div>
-      <SectionIndicator active={active} fillRef={fillRef} isDark={isDark} />
+      <SectionIndicator active={active} fillRef={fillRef} />
 
       {/* ── About ──────────────────────────────────────────────────────── */}
-      <motion.section
+      <section
         id="about"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1.4, repeat: 0, ease: "easeInOut" }}
-        style={{ scrollMarginTop: "80px", position: "relative" }}
-        className="flex flex-col items-center gap-12 md:gap-28 pb-[5vh]"
+        tabIndex={-1}
+        style={{ scrollMarginTop: "80px", position: "relative", outline: "none" }}
+        className="flex flex-col items-center gap-12 md:gap-20 pb-[2vh]"
       >
         <AboutSheet
           about={ABOUT}
@@ -134,14 +149,35 @@ export default function CSClient() {
           onResume={() => setResumeOpen(true)}
         />
         <ScrollHint hidden={hasScrolled} />
-        {resumeOpen && <ResumeModal isDark={isDark} onClose={() => setResumeOpen(false)} />}
-        {emailOpen && <ContactModal isDark={isDark} form={contact} onClose={() => setEmailOpen(false)} />}
-      </motion.section>
+        {resumeOpen && <ResumeModal onClose={() => setResumeOpen(false)} />}
+        {emailOpen && <ContactModal form={contact} onClose={() => setEmailOpen(false)} />}
+      </section>
+
+      <SectionDivider />
+
+      {/* ── Projects ───────────────────────────────────────────────────── */}
+      <section id="projects" tabIndex={-1} style={{ scrollMarginTop: "80px", outline: "none" }} className="flex flex-col gap-8 md:gap-14 pb-[6vh]">
+        <GlassTitle text="Projects" />
+        <ProjectRows projects={PROJECTS.slice(0, LEAD)} onDemo={() => setSolverOpen(true)} />
+        {/* The browser's own disclosure: it works before, and without, any script */}
+        <details className="more-projects group w-full">
+          <summary className={`${spill("pill", 2)} mx-auto w-max rounded-full px-7 py-3 font-semibold cursor-pointer`}>
+            <span className="relative z-10">
+              <span className="group-open:hidden">Show {PROJECTS.length - LEAD} more projects</span>
+              <span className="hidden group-open:inline">Show fewer projects</span>
+            </span>
+          </summary>
+          <div className="pt-14 md:pt-20">
+            <ProjectRows projects={PROJECTS.slice(LEAD)} onDemo={() => setSolverOpen(true)} />
+          </div>
+        </details>
+        {solverOpen && <SolverModal onClose={() => setSolverOpen(false)} />}
+      </section>
 
       <SectionDivider />
 
       {/* ── Experience ─────────────────────────────────────────────────── */}
-      <section id="experience" style={{ scrollMarginTop: "80px" }} className="flex flex-col gap-12 md:gap-28 pb-[10vh]">
+      <section id="experience" tabIndex={-1} style={{ scrollMarginTop: "80px", outline: "none" }} className="flex flex-col gap-12 md:gap-28 pb-[10vh]">
         <GlassTitle
           text="Experience"
           svgDrawingLeft="rocket"
@@ -159,33 +195,8 @@ export default function CSClient() {
 
       <SectionDivider />
 
-      {/* ── Projects ───────────────────────────────────────────────────── */}
-      <section id="projects" style={{ scrollMarginTop: "80px" }} className="flex flex-col gap-12 md:gap-20 pb-[10vh]">
-        <GlassTitle text="Projects" />
-        <div className="flex flex-col items-center gap-14 md:gap-24 px-4 md:px-[5%]">
-          {PROJECT_ROWS.map((row, rowIdx) => (
-            <div
-              key={rowIdx}
-              className="flex flex-col items-center gap-14 md:flex-row md:items-start md:justify-center md:gap-16 w-full"
-            >
-              {row.map((project, colIdx) => (
-                <ProjectCard
-                  key={project.title}
-                  {...project}
-                  bubbleSide={colIdx < row.length / 2 ? "left" : "right"}
-                  numCardsInRow={row.length}
-                />
-              ))}
-            </div>
-          ))}
-        </div>
-        <PartsList />
-      </section>
-
-      <SectionDivider />
-
       {/* ── Education ──────────────────────────────────────────────────── */}
-      <section id="education" style={{ scrollMarginTop: "80px" }} className="flex flex-col gap-12 md:gap-28 pb-[10vh]">
+      <section id="education" tabIndex={-1} style={{ scrollMarginTop: "80px", outline: "none" }} className="flex flex-col gap-12 md:gap-28 pb-[10vh]">
         <GlassTitle text="Education" />
         <EducationCard {...EDUCATION} />
       </section>
