@@ -13,6 +13,8 @@ export interface Place {
 
 const KEY = "place";
 const places = new Map<string, Place>();
+/** Which page is on its way in or already open, as of the last navigation. */
+let page = "";
 let returning: Place | null = null;
 let firstPage = true;
 
@@ -31,10 +33,20 @@ export function returnHere() {
   returning = places.get(currentAddress()) ?? null;
 }
 
+export function enterPage(pathname: string) {
+  page = pathname;
+}
+/** In a popstate: whether the reader is coming back from another page, not moving within this one. */
+export const isComingBack = () => page !== window.location.pathname;
+
+/** Whether the reader began scrolling before the first page's scripts were in (set in app/layout.tsx). */
+export const movedEarly = () => firstPage && !!(window as { readerMoved?: boolean }).readerMoved;
+
 /** Before a reload, or leaving for another site. */
 export function storePlace() {
   try {
-    sessionStorage.setItem(KEY, JSON.stringify([currentAddress(), now()]));
+    notePlace(currentAddress());
+    sessionStorage.setItem(KEY, JSON.stringify([currentAddress(), [...places]]));
   } catch {
     // storage is off: it opens at the top
   }
@@ -46,8 +58,10 @@ export function arrivalPlace(): Place | null {
   const [how] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
   if (!firstPage || how?.type === "navigate") return null;
   try {
-    const [address, place] = JSON.parse(sessionStorage.getItem(KEY) ?? "[]");
-    return address === currentAddress() && place.y > 0 ? place : null;
+    const [address, kept] = JSON.parse(sessionStorage.getItem(KEY) ?? "[]");
+    for (const [at, place] of kept) if (!places.has(at)) places.set(at, place);
+    const place = places.get(currentAddress());
+    return address === currentAddress() && place && place.y > 0 && !movedEarly() ? place : null;
   } catch {
     return null;
   }

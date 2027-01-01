@@ -5,7 +5,7 @@ import { AnimatePresence, MotionConfig, PresenceContext, motion } from "framer-m
 import { useContext, useEffect, useRef, useCallback, useLayoutEffect } from "react";
 import { LayoutRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { settle } from "@/lib/motion";
-import { arrivalPlace, arrived, currentAddress, forgetPlace, notePlace, placeOf, returnHere, storePlace } from "@/lib/place";
+import { arrivalPlace, arrived, currentAddress, enterPage, forgetPlace, notePlace, placeOf, returnHere, storePlace } from "@/lib/place";
 
 function FrozenRouter({ children }: { children: React.ReactNode }) {
   const context = useContext(LayoutRouterContext);
@@ -50,6 +50,7 @@ export default function PageTransition({
     // Read on the way out, not from scroll events: those are missed when someone scrolls before the scripts are in
     if (pathname !== shown.current) notePlace(at.current);
     going.current = pathname;
+    enterPage(pathname);
     at.current = currentAddress();
   }, [pathname]);
   useEffect(() => {
@@ -91,8 +92,8 @@ export default function PageTransition({
       else window.scrollTo({ top: y ?? 0, behavior: "instant" });
     };
     // A reload, or coming back from another site, opens where the reader was
+    const place = arrivalPlace(); // (also brings back the other pages' places after a reload)
     if (window.location.pathname !== "/cs") {
-      const place = arrivalPlace();
       if (place) goTo(place.y);
       arrived();
     }

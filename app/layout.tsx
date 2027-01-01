@@ -71,6 +71,10 @@ export default function RootLayout({
                     document.body.style.backgroundImage = "none";
                   }
                 } catch (e) {}
+                // Someone who starts reading before the page's scripts arrive isn't moved by them (lib/place.ts)
+                ["wheel", "touchmove", "keydown", "pointerdown"].forEach(function (type) {
+                  addEventListener(type, function () { window.readerMoved = true; }, { once: true, passive: true });
+                });
               })();
             `,
           }}

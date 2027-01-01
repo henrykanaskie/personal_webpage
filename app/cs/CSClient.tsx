@@ -13,7 +13,7 @@ import { keepAddress, scrollToId } from "@/lib/csAddress";
 import { EDUCATION } from "@/lib/profile";
 import { LEAD, PROJECTS, type Project } from "@/lib/projects";
 import { spill } from "@/lib/spill";
-import { arrivalPlace, arrived } from "@/lib/place";
+import { arrivalPlace, arrived, isComingBack, movedEarly, placeOf } from "@/lib/place";
 import { ABOUT, EXPERIENCE } from "./content";
 import SectionIndicator, { useSectionScroll } from "./SectionIndicator";
 import ResumeModal from "./ResumeModal";
@@ -110,11 +110,13 @@ export default function CSClient() {
   useEffect(() => {
     const go = (smooth: boolean) => {
       const id = window.location.hash.slice(1);
-      if (!id || !scrollToId(id, smooth)) window.scrollTo({ top: 0, behavior: "instant" });
+      if (id && scrollToId(id, smooth)) return;
+      window.scrollTo({ top: 0, behavior: "instant" });
     };
     // By Back or a reload: to where the reader was
     const place = arrivalPlace();
     const arrive = () => {
+      if (movedEarly()) return; // already reading
       if (!place) return go(false);
       const more = document.querySelector<HTMLDetailsElement>("details.more-projects");
       if (more && place.more) more.open = true;
@@ -127,7 +129,11 @@ export default function CSClient() {
       setSettled(true);
     }, 120);
     const onBack = () => {
-      if (window.location.pathname === "/cs") go(true); // not when leaving the page
+      if (window.location.pathname !== "/cs") return; // leaving the page
+      // Back so soon that this page hadn't gone yet: it is still where the reader left it
+      const left = isComingBack() && placeOf("/cs");
+      if (left) window.scrollTo({ top: left.y, behavior: "instant" });
+      else go(true);
     };
     window.addEventListener("popstate", onBack);
     return () => {
