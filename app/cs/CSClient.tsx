@@ -8,22 +8,22 @@ import InfoBox from "@/components/InfoBox";
 import AboutSheet, { ContactButtons } from "@/components/AboutSheet";
 import ProjectCard from "@/components/ProjectCard";
 import EducationCard from "@/components/EducationCard";
-import { useContactForm } from "@/hooks/useContactForm";
+import { useContactPopUp } from "@/components/ContactProvider";
 import { keepAddress, scrollToId } from "@/lib/csAddress";
 import { EDUCATION } from "@/lib/profile";
 import { LEAD, PROJECTS, type Project } from "@/lib/projects";
 import { spill } from "@/lib/spill";
+import { arrivalPlace, arrived } from "@/lib/place";
 import { ABOUT, EXPERIENCE } from "./content";
 import SectionIndicator, { useSectionScroll } from "./SectionIndicator";
 import ResumeModal from "./ResumeModal";
-import ContactModal from "./ContactModal";
 
 // Fetched when somebody opens it
 const SolverModal = dynamic(() => import("./SolverModal"), { ssr: false });
 
 function SectionDivider() {
   return (
-    <div className="w-full px-[5%] my-10 md:my-16" aria-hidden>
+    <div className="w-full px-[5%] my-10 md:my-16 print:my-4" aria-hidden>
       <div className="dot-rule" />
     </div>
   );
@@ -80,9 +80,9 @@ function ScrollHint({ hidden }: { hidden: boolean }) {
 function ProjectRows({ projects, onDemo }: { projects: Project[]; onDemo: () => void }) {
   const rows = Array.from({ length: Math.ceil(projects.length / 2) }, (_, i) => projects.slice(i * 2, i * 2 + 2));
   return (
-    <div className="flex flex-col gap-14 md:gap-20 w-full">
+    <div className="flex flex-col gap-14 md:gap-20 print:gap-6 w-full">
       {rows.map((row) => (
-        <div key={row[0].id} className="flex flex-col items-center gap-14 md:flex-row md:items-stretch md:justify-center md:gap-16 w-full">
+        <div key={row[0].id} className="flex flex-col items-center gap-14 md:flex-row md:items-stretch md:justify-center md:gap-16 print:flex-row print:items-stretch print:gap-6 print:break-inside-avoid w-full">
           {row.map((project, i) => (
             <ProjectCard key={project.id} project={project} bubbleSide={i < row.length / 2 ? "left" : "right"} numCardsInRow={row.length} onDemo={onDemo} />
           ))}
@@ -96,13 +96,8 @@ export default function CSClient() {
   const { active, hasScrolled, fillRef } = useSectionScroll();
 
   const [resumeOpen, setResumeOpen] = useState(false);
-  const [emailOpen, setEmailOpen] = useState(false);
   const [solverOpen, setSolverOpen] = useState(false);
-  const contact = useContactForm();
-  const openEmail = () => {
-    setEmailOpen(true);
-    contact.begin();
-  };
+  const { isOpen: emailOpen, open: openEmail } = useContactPopUp();
 
   // Tell the header to hide its nav while a modal is open
   useEffect(() => {
@@ -117,9 +112,18 @@ export default function CSClient() {
       const id = window.location.hash.slice(1);
       if (!id || !scrollToId(id, smooth)) window.scrollTo({ top: 0, behavior: "instant" });
     };
-    go(false);
+    // By Back or a reload: to where the reader was
+    const place = arrivalPlace();
+    const arrive = () => {
+      if (!place) return go(false);
+      const more = document.querySelector<HTMLDetailsElement>("details.more-projects");
+      if (more && place.more) more.open = true;
+      window.scrollTo({ top: place.y, behavior: "instant" });
+    };
+    arrive();
     const t = window.setTimeout(() => {
-      go(false);
+      arrive();
+      arrived();
       setSettled(true);
     }, 120);
     const onBack = () => {
@@ -131,6 +135,9 @@ export default function CSClient() {
       window.removeEventListener("popstate", onBack);
     };
   }, []);
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("csSection", { detail: active })); // for the header
+  }, [active]);
   useEffect(() => {
     if (settled) keepAddress(active);
   }, [settled, active]);
@@ -168,7 +175,7 @@ export default function CSClient() {
               <span className="hidden group-open:inline">Show fewer projects</span>
             </span>
           </summary>
-          <div className="pt-14 md:pt-20">
+          <div className="pt-14 md:pt-20 print:pt-6">
             <ProjectRows projects={PROJECTS.slice(LEAD)} onDemo={() => setSolverOpen(true)} />
           </div>
         </details>
@@ -204,31 +211,6 @@ export default function CSClient() {
 
       <ContactButtons onEmail={openEmail} onResume={() => setResumeOpen(true)} className="justify-center px-4 pb-24" />
       {resumeOpen && <ResumeModal onClose={() => setResumeOpen(false)} />}
-      {emailOpen && (
-        <ContactModal
-          form={contact}
-          onClose={() => {
-            contact.end();
-            setEmailOpen(false);
-          }}
-        />
-      )}
-      {/* How a message went, when its form was closed before it was known */}
-      <div role="status" className="fixed bottom-4 left-4 right-4 z-[60] flex justify-center pointer-events-none">
-        {contact.missed && (
-          <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-x-5 gap-y-1 rounded-2xl border px-5 py-3" style={{ background: "var(--paper)", color: "var(--ink)", borderColor: "var(--ink-3)" }}>
-            <span>{contact.status === "sent" ? "Your message was sent." : "Your message didn't go through."}</span>
-            {contact.status === "error" && (
-              <button type="button" onClick={openEmail} className="underline underline-offset-4 py-1 cursor-pointer">
-                Open it again
-              </button>
-            )}
-            <button type="button" onClick={contact.dismiss} className="underline underline-offset-4 py-1 cursor-pointer">
-              Dismiss
-            </button>
-          </div>
-        )}
-      </div>
     </div>
   );
 }

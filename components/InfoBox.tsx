@@ -149,6 +149,8 @@ export default function InfoBox({
       {/* Mobile spacer: only needed for absolute-positioned mobile bubble */}
       {isMobile && (
         <motion.div
+          // there at once: growing in later pushed down whatever the reader had been brought to
+          initial={false}
           animate={{ height: bubble.isBubbleOpen ? 340 : 0 }}
           transition={
             bubble.isBubbleOpen

@@ -5,6 +5,7 @@ import { AnimatePresence, MotionConfig, PresenceContext, motion } from "framer-m
 import { useContext, useEffect, useRef, useCallback, useLayoutEffect } from "react";
 import { LayoutRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { settle } from "@/lib/motion";
+import { arrivalPlace, arrived, currentAddress, forgetPlace, notePlace, placeOf, returnHere, storePlace } from "@/lib/place";
 
 function FrozenRouter({ children }: { children: React.ReactNode }) {
   const context = useContext(LayoutRouterContext);
@@ -15,8 +16,6 @@ function FrozenRouter({ children }: { children: React.ReactNode }) {
     </LayoutRouterContext.Provider>
   );
 }
-
-const PLACE_KEY = "place";
 
 /** Scrolls there once the page is tall enough. */
 function goTo(y: number) {
@@ -42,26 +41,30 @@ export default function PageTransition({
   }, []);
 
   // A new page opens at its top; the back button returns to where the reader
-  // was. /cs opens at its own address instead (CSClient.tsx).
+  // was. /cs places itself (CSClient.tsx).
   const shown = useRef(pathname);
   const going = useRef(pathname);
   const back = useRef(false);
-  const places = useRef(new Map<string, number>());
-  const here = () => window.location.pathname + window.location.hash;
   const at = useRef("");
   useLayoutEffect(() => {
     // Read on the way out, not from scroll events: those are missed when someone scrolls before the scripts are in
-    if (pathname !== shown.current) places.current.set(at.current, window.scrollY);
+    if (pathname !== shown.current) notePlace(at.current);
     going.current = pathname;
-    at.current = here();
+    at.current = currentAddress();
   }, [pathname]);
   useEffect(() => {
     // An entry left by an enlarged photo that is no longer open (after a reload) isn't a stop of its own
+    // (carrying on in the direction the reader was going, where the browser can say which)
+    const entry = () => (window as { navigation?: { currentEntry?: { index: number } } }).navigation?.currentEntry?.index ?? 0;
+    let last = entry();
     const skipPhoto = () => {
-      if (window.history.state?.photoOpen && !document.querySelector("[data-lightbox]")) window.history.back();
+      const forward = entry() > last;
+      last = entry();
+      if (window.history.state?.photoOpen && !document.querySelector("[data-lightbox]")) window.history.go(forward ? 1 : -1);
     };
     const onPop = () => {
       back.current = window.location.pathname !== shown.current;
+      if (back.current) returnHere();
       skipPhoto();
     };
     // Links within a page (/photography/all#astro) change the address only: note the place
@@ -69,52 +72,43 @@ export default function PageTransition({
     const onClick = (e: MouseEvent) => {
       const link = (e.target as Element).closest?.("a");
       if (!link) return;
-      at.current = here();
-      places.current.set(at.current, window.scrollY);
-      if (link.hash) places.current.delete(link.pathname + link.hash); // the link leads to its target, not to an old place
+      at.current = currentAddress();
+      notePlace(at.current);
+      if (link.hash) forgetPlace(link);
     };
     const onHash = () => {
       if (window.location.pathname !== shown.current || shown.current === "/cs") return;
-      at.current = here();
-      const y = places.current.get(at.current);
+      at.current = currentAddress();
+      const y = placeOf(at.current)?.y;
       const target = document.getElementById(window.location.hash.slice(1));
       if (y === undefined && target) target.scrollIntoView({ behavior: "instant" });
       else window.scrollTo({ top: y ?? 0, behavior: "instant" });
     };
     // A reload, or coming back from another site, opens where the reader was
-    const onHide = () => {
-      try {
-        sessionStorage.setItem(PLACE_KEY, JSON.stringify([here(), window.scrollY]));
-      } catch {
-        // storage is off: it opens at the top
-      }
-    };
-    const [arrival] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
-    if (arrival?.type !== "navigate" && window.location.pathname !== "/cs") {
-      try {
-        const [address, y] = JSON.parse(sessionStorage.getItem(PLACE_KEY) ?? "[]");
-        if (address === here() && y > 0) goTo(y);
-      } catch {
-        // nothing readable was kept
-      }
+    if (window.location.pathname !== "/cs") {
+      const place = arrivalPlace();
+      if (place) goTo(place.y);
+      arrived();
     }
     skipPhoto();
     window.addEventListener("popstate", onPop);
     window.addEventListener("hashchange", onHash);
-    window.addEventListener("pagehide", onHide);
+    window.addEventListener("pagehide", storePlace);
     document.addEventListener("click", onClick, true);
     return () => {
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("hashchange", onHash);
-      window.removeEventListener("pagehide", onHide);
+      window.removeEventListener("pagehide", storePlace);
       document.removeEventListener("click", onClick, true);
     };
   }, []);
 
   const onExitComplete = useCallback(() => {
     shown.current = going.current;
-    const y = back.current && shown.current !== "/cs" ? (places.current.get(at.current) ?? 0) : 0;
+    const y = back.current && shown.current !== "/cs" ? (placeOf(at.current)?.y ?? 0) : 0;
     back.current = false;
+    if (shown.current === "/cs") return; // it has already gone to its own place
+    arrived();
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     if (y > 0) goTo(y);
   }, []);
