@@ -7,22 +7,21 @@ import { useRouter } from "next/navigation";
 import { useIsDark } from "@/hooks/useIsDark";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import GlassTitle from "@/components/GlassTitle";
-import { CS_SECTIONS, rememberCsSection, sectionLabel } from "@/lib/site";
+import { CS_SECTIONS, sectionHref, sectionLabel, type CsSection } from "@/lib/site";
 import MiniFlight, { type MiniPrint } from "@/components/photo/MiniFlight";
 import PhotoTitle from "@/components/photo/PhotoTitle";
 import { photoTheme } from "@/components/photo/utils";
 import { GRAIN } from "@/components/PhotographyBackground";
+import { ROLE_LINE } from "@/lib/profile";
 import { spill } from "@/lib/spill";
 
 // ─── Divider: slow breathing pulse on hover ─────────────────────────────────
 
 function AnimatedDivider({
   hovered,
-  horizontal = false,
   dividerRef,
 }: {
   hovered: "left" | "right" | null;
-  horizontal?: boolean;
   dividerRef?: React.RefObject<HTMLDivElement | null>;
 }) {
   const active = hovered !== null;
@@ -36,10 +35,9 @@ function AnimatedDivider({
   return (
     <div
       ref={dividerRef}
+      className="w-full h-px md:w-px md:h-auto"
       style={{
         position: "relative",
-        width: horizontal ? "100%" : 1,
-        height: horizontal ? 1 : undefined,
         flexShrink: 0,
         zIndex: 2,
       }}
@@ -48,7 +46,7 @@ function AnimatedDivider({
         style={{
           position: "absolute",
           inset: 0,
-          background: `linear-gradient(${horizontal ? "to right" : "to bottom"}, transparent 3%, ${mid} 20%, ${mid} 80%, transparent 97%)`,
+          background: `linear-gradient(var(--split-way), transparent 3%, ${mid} 20%, ${mid} 80%, transparent 97%)`,
           opacity: 0.4,
           animation: active ? "dividerPulse 3s ease-in-out infinite" : "none",
           transition: active ? "none" : "opacity 0.8s ease",
@@ -98,7 +96,7 @@ function PhotoSide({
       />
 
       {/* Name */}
-      <div style={{ position: "absolute", top: isMobile ? "calc(50% - 15vw)" : "calc(50% - max(70px, 6.2vw))", left: "50%", transform: "translate(-50%,-50%)", whiteSpace: "nowrap" }}>
+      <div className="top-[calc(50%-15vw)] md:top-[calc(50%-max(70px,6.2vw))]" style={{ position: "absolute", left: "50%", transform: "translate(-50%,-50%)", whiteSpace: "nowrap" }}>
         <p
           style={{
             color: t.sub,
@@ -128,52 +126,50 @@ function PhotoSide({
           }}
           style={{ display: "block", textDecoration: "none" }}
         >
-          <PhotoTitle text="Photography" covers={covers} isDark={isDark} ink={t.ink} fontSize={isMobile ? "15vw" : "clamp(2.8rem, min(7.2vw, 20vh), 12rem)"} />
+          <PhotoTitle text="Photography" covers={covers} isDark={isDark} ink={t.ink} fontSize="var(--photo-title)" />
         </Link>
       </div>
 
       {/* Chapters, mirroring the CS half's sections: hidden on mobile */}
-      {!isMobile && (
-        <div
-          style={{
-            position: "absolute",
-            top: "calc(50% + max(72px, 6.4vw))",
-            left: "50%",
-            transform: "translate(-50%,-50%)",
-            display: "flex",
-            alignItems: "center",
-            gap: 4,
-            whiteSpace: "nowrap",
-          }}
-        >
-          {chapters.map((c, i) => (
-            <Fragment key={c.id}>
-              <Link
-                href={`/photography/${c.id}`}
-                scroll={false}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  onGo(c.id);
-                }}
-                className="photo-split-link"
-                style={{
-                  fontFamily: "var(--font-elevated)",
-                  fontSize: 15,
-                  color: t.sub,
-                  textDecoration: "none",
-                  padding: "4px 8px",
-                  textShadow: halo,
-                  ["--photo-ink" as string]: t.ink,
-                }}
-              >
-                {c.title}
-              </Link>
-              {i < chapters.length - 1 && <span style={{ color: t.faint, fontSize: 9, lineHeight: 1 }}>·</span>}
-            </Fragment>
-          ))}
-        </div>
-      )}
+      <div
+        className="hidden md:flex"
+        style={{
+          position: "absolute",
+          top: "calc(50% + max(72px, 6.4vw))",
+          left: "50%",
+          transform: "translate(-50%,-50%)",
+          alignItems: "center",
+          gap: 4,
+          whiteSpace: "nowrap",
+        }}
+      >
+        {chapters.map((c, i) => (
+          <Fragment key={c.id}>
+            <Link
+              href={`/photography/${c.id}`}
+              scroll={false}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onGo(c.id);
+              }}
+              className="photo-split-link"
+              style={{
+                fontFamily: "var(--font-elevated)",
+                fontSize: 15,
+                color: t.sub,
+                textDecoration: "none",
+                padding: "4px 8px",
+                textShadow: halo,
+                ["--photo-ink" as string]: t.ink,
+              }}
+            >
+              {c.title}
+            </Link>
+            {i < chapters.length - 1 && <span style={{ color: t.faint, fontSize: 9, lineHeight: 1 }}>·</span>}
+          </Fragment>
+        ))}
+      </div>
     </motion.div>
   );
 }
@@ -183,13 +179,11 @@ function PhotoSide({
 function CSSide({
   active,
   isDark,
-  isMobile,
   onGo,
 }: {
   active: boolean;
   isDark: boolean;
-  isMobile: boolean;
-  onGo: (section?: string) => void;
+  onGo: (section?: CsSection) => void;
 }) {
   const dotColor = isDark ? "rgba(180,200,255,0.2)" : "rgba(80,100,140,0.22)";
 
@@ -216,7 +210,10 @@ function CSSide({
         >
           Henry Kanaskie
         </p>
-        <h2 className="m-0" style={{ fontSize: isMobile ? "min(16.5vw, 11vh)" : "clamp(3rem, min(8.2vw, 21vh), 14rem)", marginTop: "0.22em" }}>
+        <p className="sheet-text m-0 mt-2 text-center" style={{ color: "var(--ink)", fontFamily: "var(--font-elevated)", fontSize: "clamp(0.95rem, 1.3vw, 1.15rem)", fontWeight: 500 }}>
+          {ROLE_LINE}
+        </p>
+        <h2 className="m-0" style={{ fontSize: "var(--cs-title)", marginTop: "0.22em" }}>
           <Link
             href="/cs"
             scroll={false}
@@ -235,47 +232,45 @@ function CSSide({
           </Link>
         </h2>
         {/* Horizontal nav: hidden on mobile */}
-        {!isMobile && (
-          <div
-            style={{
-              marginTop: "clamp(1.6rem, 4vh, 3rem)",
-              display: "flex",
-              alignItems: "center",
-              gap: 9,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {CS_SECTIONS.map((id, i) => (
-              <Fragment key={id}>
-                <Link
-                  href="/cs"
-                  scroll={false}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onGo(id);
+        <div
+          className="hidden md:flex"
+          style={{
+            marginTop: "clamp(1.6rem, 4vh, 3rem)",
+            alignItems: "center",
+            gap: 9,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {CS_SECTIONS.map((id, i) => (
+            <Fragment key={id}>
+              <Link
+                href={sectionHref(id)}
+                scroll={false}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  onGo(id);
+                }}
+                className={`${spill("pill", i)} px-5 py-1.5 rounded-full font-semibold tracking-wide transition-transform duration-200 hover:-translate-y-px`}
+                style={{ fontSize: "15px" }}
+              >
+                <span>{sectionLabel(id)}</span>
+              </Link>
+              {i < CS_SECTIONS.length - 1 && (
+                <span
+                  style={{
+                    color: dotColor,
+                    fontSize: "9px",
+                    lineHeight: 1,
+                    userSelect: "none",
                   }}
-                  className={`${spill("pill", i)} px-5 py-1.5 rounded-full font-semibold tracking-wide transition-transform duration-200 hover:-translate-y-px`}
-                  style={{ fontSize: "15px" }}
                 >
-                  <span>{sectionLabel(id)}</span>
-                </Link>
-                {i < CS_SECTIONS.length - 1 && (
-                  <span
-                    style={{
-                      color: dotColor,
-                      fontSize: "9px",
-                      lineHeight: 1,
-                      userSelect: "none",
-                    }}
-                  >
-                    ·
-                  </span>
-                )}
-              </Fragment>
-            ))}
-          </div>
-        )}
+                  ·
+                </span>
+              )}
+            </Fragment>
+          ))}
+        </div>
       </div>
     </motion.div>
   );
@@ -299,10 +294,9 @@ export default function HomeClient({ prints, chapters, covers }: { prints: MiniP
   const [leaving, setLeaving] = useState<"left" | "right" | null>(null);
   const go = (side: "left" | "right", section?: string) => {
     if (leaving) return;
-    if (side === "right" && section) rememberCsSection(section);
     setLeaving(side);
     // A photography chapter link goes straight into that chapter
-    const href = side === "left" ? (section ? `/photography/${section}` : "/photography") : "/cs";
+    const href = side === "left" ? (section ? `/photography/${section}` : "/photography") : section ? sectionHref(section as CsSection) : "/cs";
     window.setTimeout(() => router.push(href), 420);
   };
   const flexFor = (side: "left" | "right") => {
@@ -319,7 +313,10 @@ export default function HomeClient({ prints, chapters, covers }: { prints: MiniP
   const hoveredRef = useRef<"left" | "right" | null>(null);
 
   return (
+    // Laid out in CSS alone (stacked on a phone, side by side from there up), so
+    // the page is right from its first paint, before any script measures it
     <div
+      className="home-split flex-col md:flex-row"
       style={{
         position: "fixed",
         top: 0,
@@ -328,7 +325,6 @@ export default function HomeClient({ prints, chapters, covers }: { prints: MiniP
         height: "100vh",
         zIndex: 0,
         display: "flex",
-        flexDirection: isMobile ? "column" : "row",
       }}
       onMouseMove={(e) => {
         if (isMobile) return;
@@ -372,8 +368,8 @@ export default function HomeClient({ prints, chapters, covers }: { prints: MiniP
         />
       </motion.div>
 
-      <motion.div animate={{ opacity: leaving ? 0 : 1 }} transition={{ duration: 0.2 }} style={{ display: "flex", width: isMobile ? "100%" : undefined }}>
-        <AnimatedDivider hovered={hovered} horizontal={isMobile} dividerRef={dividerRef} />
+      <motion.div animate={{ opacity: leaving ? 0 : 1 }} transition={{ duration: 0.2 }} className="flex w-full md:w-auto">
+        <AnimatedDivider hovered={hovered} dividerRef={dividerRef} />
       </motion.div>
 
       {/* CS */}
@@ -394,7 +390,6 @@ export default function HomeClient({ prints, chapters, covers }: { prints: MiniP
         <CSSide
           active={hovered === "right"}
           isDark={isDark}
-          isMobile={isMobile}
           onGo={(section) => go("right", section)}
         />
       </motion.div>

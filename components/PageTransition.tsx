@@ -45,7 +45,8 @@ export default function PageTransition({
   // With reduced motion asked for, pages and cards fade without travelling.
   return (
     <MotionConfig reducedMotion="user">
-      <AnimatePresence mode="wait" onExitComplete={onExitComplete}>
+      {/* initial={false}: the first page is simply there, not faded in, so it shows before (or without) scripts */}
+      <AnimatePresence mode="wait" initial={false} onExitComplete={onExitComplete}>
         <motion.div
           key={pathname}
           initial={photo ? { opacity: 0 } : { opacity: 0, y: 18 }}
