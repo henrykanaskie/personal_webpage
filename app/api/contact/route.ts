@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { NextResponse } from "next/server";
 import { isEmail, tooLong } from "@/lib/contact";
+import { EMAIL } from "@/lib/site";
 import { contactEmailHtml, oneLine } from "@/lib/contactEmail";
 
 // Created on first use, not at import: the build imports this module to
@@ -24,10 +25,11 @@ export async function POST(request: Request) {
     const { name, email, subject, message, website, openForMs } =
       await request.json();
 
-    // Honeypot: bots fill this hidden field, humans never see it
+    // Honeypot: bots fill this hidden field, humans never see it. A browser
+    // can still fill it for someone, so it says the message didn't go.
     if (website) {
-      console.warn("contact: dropped a submission that filled the honeypot");
-      return NextResponse.json({ success: true });
+      console.warn("contact: turned back a submission that filled the honeypot");
+      return NextResponse.json({ error: "This looked automated, so it wasn't sent. Please email me instead." }, { status: 400 });
     }
 
     // Timing check: turn back submissions faster than 2 seconds (bots are instant).
@@ -38,23 +40,6 @@ export async function POST(request: Request) {
         { error: "That was quick! Please press send again." },
         { status: 400 }
       );
-    }
-
-    // Rate limiting
-    const ip = getClientIp(request);
-    const now = Date.now();
-    for (const [key, { resetAt }] of ipSubmissions) if (now >= resetAt) ipSubmissions.delete(key);
-    const record = ipSubmissions.get(ip);
-    if (record) {
-      if (record.count >= RATE_LIMIT_MAX) {
-        return NextResponse.json(
-          { error: "Too many submissions. Please try again later." },
-          { status: 429 }
-        );
-      }
-      record.count++;
-    } else {
-      ipSubmissions.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
     }
 
     // Anything but a non-empty string (a number, an array, an object) is rejected
@@ -79,12 +64,29 @@ export async function POST(request: Request) {
       );
     }
 
+    // Rate limiting, after the checks above so a typo doesn't use up a try
+    const ip = getClientIp(request);
+    const now = Date.now();
+    for (const [key, { resetAt }] of ipSubmissions) if (now >= resetAt) ipSubmissions.delete(key);
+    const record = ipSubmissions.get(ip);
+    if (record) {
+      if (record.count >= RATE_LIMIT_MAX) {
+        return NextResponse.json(
+          { error: "That's a few messages in a row. Please wait 15 minutes, or email me instead." },
+          { status: 429 }
+        );
+      }
+      record.count++;
+    } else {
+      ipSubmissions.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    }
+
     // The message still goes out without it, just with nothing to verify it by
     if (!CONTACT_SECRET) console.error("contact: CONTACT_SECRET is not set");
     resend ??= new Resend(process.env.RESEND_API_KEY);
     const { error } = await resend.emails.send({
       from: "Website Contact <onboarding@resend.dev>",
-      to: "kanaskiehenry@gmail.com",
+      to: EMAIL,
       subject: `[Website] ${oneLine(subject)}`,
       replyTo: email,
       html: contactEmailHtml({ name, email, subject, message }, CONTACT_SECRET ?? "not set"),
@@ -92,9 +94,11 @@ export async function POST(request: Request) {
 
     if (error) {
       console.error("contact: Resend refused the message:", error.name);
+      const used = ipSubmissions.get(ip);
+      if (used) used.count--; // it never went out, so it doesn't count
       return NextResponse.json(
-        { error: "Failed to send email." },
-        { status: 500 }
+        { error: "The message didn't go through. Please try again, or email me instead." },
+        { status: 502 }
       );
     }
 
@@ -102,7 +106,7 @@ export async function POST(request: Request) {
   } catch (err) {
     console.error("contact: failed:", err instanceof Error ? err.message : "unknown error");
     return NextResponse.json(
-      { error: "Something went wrong." },
+      { error: "The message didn't go through. Please try again, or email me instead." },
       { status: 500 }
     );
   }

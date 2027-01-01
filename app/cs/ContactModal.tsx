@@ -1,8 +1,10 @@
 "use client";
 
+import { useIsDark } from "@/hooks/useIsDark";
 import Modal, { CloseButton } from "./Modal";
 import type { useContactForm } from "@/hooks/useContactForm";
 import type { ContactField } from "@/lib/contact";
+import { EMAIL } from "@/lib/site";
 import { spill } from "@/lib/spill";
 
 const FIELDS: { field: ContactField; label: string; capitalize: boolean }[] = [
@@ -13,15 +15,14 @@ const FIELDS: { field: ContactField; label: string; capitalize: boolean }[] = [
 ];
 
 export default function ContactModal({
-  isDark,
   form,
   onClose,
 }: {
-  isDark: boolean;
   form: ReturnType<typeof useContactForm>;
   onClose: () => void;
 }) {
-  const { values, update, status, error, fieldErrors, focused, focusProps, honeypotProps, announcement, submit } = form;
+  const isDark = useIsDark();
+  const { values, update, status, error, fieldErrors, focused, focusProps, honeypotProps, announcement, submit, emailInstead } = form;
 
   const fieldStyle = (field: ContactField): React.CSSProperties => ({
     backgroundColor: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.02)",
@@ -35,7 +36,7 @@ export default function ContactModal({
   });
 
   return (
-    <Modal isDark={isDark} label="Send a message" onClose={onClose} className="max-w-lg">
+    <Modal label="Send a message" onClose={onClose} className="max-w-lg">
       <div className="relative z-[1] flex justify-between items-center p-6 pb-0">
         <span className="relative inline-block">
           <span
@@ -62,7 +63,7 @@ export default function ContactModal({
                 htmlFor={`message-${field}`}
                 className="block mb-1.5"
                 style={{
-                  color: isDark ? "rgba(255,255,255,0.5)" : "rgba(20,28,48,0.5)",
+                  color: isDark ? "rgba(255,255,255,0.72)" : "rgba(20,28,48,0.72)",
                   fontSize: "0.8rem",
                   fontWeight: 600,
                   textTransform: capitalize ? "capitalize" : undefined,
@@ -113,7 +114,7 @@ export default function ContactModal({
             )}
           </div>
         ))}
-        {status === "error" && <p style={{ color: "rgb(255,120,120)", fontSize: "0.85rem" }}>{error}</p>}
+        {status === "error" && <p className="m-0" style={{ color: isDark ? "rgb(255,150,150)" : "rgb(160,30,40)", fontSize: "0.9rem" }}>{error}</p>}
         {status === "sent" ? (
           <span className="relative inline-block">
             <p
@@ -139,6 +140,12 @@ export default function ContactModal({
             <span style={{ fontSize: "0.95rem", fontWeight: 700 }}>{status === "sending" ? "Sending..." : "Send"}</span>
           </button>
         )}
+        <p className="m-0 text-center" style={{ fontSize: "0.9rem", color: "var(--ink-2)" }}>
+          Or write to{" "}
+          <a href={emailInstead} className="underline underline-offset-4" style={{ color: "var(--ink)" }}>
+            {EMAIL}
+          </a>
+        </p>
       </form>
     </Modal>
   );

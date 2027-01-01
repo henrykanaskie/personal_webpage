@@ -1,7 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EMPTY_CONTACT, validateContact, type ContactErrors, type ContactField } from "@/lib/contact";
+import { LINKS } from "@/lib/site";
+
+/** Where a half-written message waits while the tab is open. */
+const DRAFT_KEY = "contactDraft";
+const SEND_TIMEOUT_MS = 20_000;
+const FAILED = "The message didn't go through. Please try again, or email me instead.";
 
 type ContactStatus = "idle" | "sending" | "sent" | "error";
 
@@ -20,8 +26,28 @@ export function useContactForm() {
   const [fieldErrors, setFieldErrors] = useState<ContactErrors>({});
   const [focused, setFocused] = useState<ContactField | null>(null);
 
+  // A message half written survives a closed pop-up, a reload or another page
+  useEffect(() => {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
+      if (draft) setValues(Object.fromEntries(Object.keys(EMPTY_CONTACT).map((f) => [f, String(draft[f] ?? "")])) as typeof EMPTY_CONTACT);
+    } catch {
+      // storage is off or the draft is unreadable: start empty
+    }
+  }, []);
+  const keep = (v: typeof EMPTY_CONTACT | null) => {
+    try {
+      if (v) sessionStorage.setItem(DRAFT_KEY, JSON.stringify(v));
+      else sessionStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // storage is off: the form still works, it just isn't remembered
+    }
+  };
+
   const update = (field: ContactField, value: string) => {
-    setValues((v) => ({ ...v, [field]: value }));
+    const next = { ...values, [field]: value };
+    setValues(next);
+    keep(next);
     if (fieldErrors[field])
       setFieldErrors((fe) => {
         const n = { ...fe };
@@ -46,19 +72,21 @@ export function useContactForm() {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
         body: JSON.stringify({ ...values, website: honeypot, openForMs: performance.now() - openedAt.current }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setStatus("error");
-        setError(data.error || "Failed to send.");
+        setError(data.error || FAILED);
         return;
       }
       setStatus("sent");
       setValues(EMPTY_CONTACT);
+      keep(null);
     } catch {
       setStatus("error");
-      setError("Something went wrong.");
+      setError(navigator.onLine ? FAILED : "You seem to be offline. Your message is still here, so try again once you're connected.");
     }
   };
 
@@ -85,5 +113,8 @@ export function useContactForm() {
   // For screen readers: the outcome, or what still needs fixing
   const announcement = Object.values(fieldErrors).join(". ") || (status === "sent" ? "Message sent" : status === "error" ? error : "");
 
-  return { values, update, status, setStatus, error, fieldErrors, focused, focusProps, honeypotProps, announcement, begin, submit };
+  /** Opens the visitor's own mail app with what they've written so far. */
+  const emailInstead = `${LINKS.email}?subject=${encodeURIComponent(values.subject)}&body=${encodeURIComponent(values.message)}`;
+
+  return { emailInstead, values, update, status, setStatus, error, fieldErrors, focused, focusProps, honeypotProps, announcement, begin, submit };
 }
