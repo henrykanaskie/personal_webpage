@@ -21,8 +21,8 @@ export default function SolverModal({ onClose }: { onClose: () => void }) {
     >
       <div className="p-5 pt-0 md:p-8 md:pt-0">
         <p className="m-0" style={{ fontSize: 16, lineHeight: 1.55, maxWidth: "62ch", color: "var(--body-ink)" }}>
-          Four parts, A beside C and B beside D, in two pairs connected in series. Choose the parts that come closest to the target, with each
-          pair as evenly matched as possible.
+          Four parts, A beside C and B beside D, in two pairs connected in series. Get within the allowed error of the target, and then match
+          the parts as evenly as possible. This demo scores like the Python solver but tries every combination, so it has no size limit.
         </p>
         <CapDemo />
       </div>

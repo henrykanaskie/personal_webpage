@@ -17,6 +17,9 @@ const pf = (v: number) => (v > 0 && v < 0.005 ? "under 0.01 pF" : `${+v.toFixed(
 /** Each pair's own mismatch and the pairs against each other: what the solver adds up. */
 const between = (m: Match) => Math.floor((Math.abs(m.a + m.c - m.b - m.d) * 100) / (m.a + m.b + m.c + m.d));
 
+/** How far from evenly matched, all together: once within the allowed error, this is what counts. */
+const unevenness = (m: Match) => m.mismatchAC + m.mismatchBD + between(m);
+
 /** The network: A beside C, B beside D, the two pairs in a row. */
 function Circuit({ m, label }: { m: Match; label: string }) {
   const cap = (x: number, y: number, name: string, v: number) => (
@@ -141,7 +144,9 @@ export default function CapDemo() {
         ? "Your selection is the best possible with these parts."
         : "Your selection is the closest these parts allow, but it is outside the allowed error."
       : byHand.inRange && best.inRange
-        ? "Both are within the allowed error. The solver's set is better overall."
+        ? unevenness(best) < unevenness(byHand)
+          ? "Both are within the allowed error. The solver's parts are more evenly matched."
+          : "Both are within the allowed error. The solver's set is closer to the target."
         : best.inRange
           ? "Your selection is outside the allowed error. The solver found one within it."
           : "No combination of these parts is within the allowed error. The solver shows the closest.";
