@@ -15,6 +15,7 @@ import {
   GRID_SIZES,
   aspect,
   cameraName,
+  lensName,
   formatAperture,
   formatFocal,
   formatShutter,
@@ -89,6 +90,7 @@ export default function Lightbox({
   isDark,
   onIndex,
   onClose: close,
+  next,
 }: {
   items: LightboxItem[];
   index: number;
@@ -96,6 +98,8 @@ export default function Lightbox({
   isDark: boolean;
   onIndex: (i: number) => void;
   onClose: () => void;
+  /** Where the last photo leads. */
+  next?: { id: string; title: string } | null;
 }) {
   const t = photoTheme(isDark);
   const pathname = usePathname();
@@ -115,6 +119,7 @@ export default function Lightbox({
   const [direction, setDirection] = useState(0);
   const [isDesktop, setIsDesktop] = useState(true);
   const [beside, setBeside] = useState(true);
+  const short = beside && !isDesktop;
   // Decided once: turning the phone shouldn't fetch the photo again
   const [viewSrc] = useState(() => (Math.min(window.innerWidth, window.innerHeight) < 600 ? phoneSrc : (src: string) => src));
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -171,11 +176,13 @@ export default function Lightbox({
   );
 
   useEffect(() => {
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // On <html>, not <body>: with a clip of its own in globals.css, <html> is what scrolls
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
     signalLightbox(true);
     return () => {
-      document.body.style.overflow = originalOverflow;
+      root.style.overflow = before;
       signalLightbox(false);
     };
   }, []);
@@ -212,7 +219,7 @@ export default function Lightbox({
   const stats: [string, string | undefined][] = [
     ["Focal", formatFocal(exif.focal)],
     ["Aperture", formatAperture(exif.aperture)],
-    ["Shutter", exif.frames ? `${exif.frames} × ${formatShutter(exif.shutter)}` : formatShutter(exif.shutter)],
+    ["Shutter", formatShutter(exif)],
     ["ISO", exif.iso ? String(exif.iso) : undefined],
   ];
 
@@ -239,12 +246,12 @@ export default function Lightbox({
       role="dialog"
       data-lightbox
       aria-modal="true"
-      aria-label={`${item.sectionTitle} photo ${index + 1} of ${items.length}`}
+      aria-label={`${item.sectionTitle} photo ${index - first + 1} of ${inChapter.length}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.3 } }}
       transition={{ duration: 0.4 }}
-      style={{ position: "fixed", inset: 0, zIndex: 70, overflow: "hidden", outline: "none" }}
+      style={{ position: "fixed", inset: 0, zIndex: 70, overflow: "hidden", outline: "none", touchAction: "none" }}
       onClick={onClose}
       onTouchStart={(e) => {
         // Gestures that begin on the filmstrip or the info sheet scroll those, not the viewer
@@ -549,7 +556,7 @@ export default function Lightbox({
                 ? { top: 64, right: 12, bottom: STRIP_H + 12, width: PANEL_W - 24 }
                 : { left: 10, right: 10, bottom: STRIP_H + 6, maxHeight: `${SHEET_VH * 100 - 1}vh`, overscrollBehavior: "contain" }),
               overflowY: "auto",
-              padding: "22px 20px",
+              padding: short ? "12px 14px" : "22px 20px",
               borderRadius: 18,
               border: `1px solid ${t.rule}`,
               background: t.glass,
@@ -561,19 +568,18 @@ export default function Lightbox({
               display: "grid",
               alignContent: "start",
               gridAutoRows: "max-content",
-              gap: 20,
+              gap: short ? 10 : 20,
             }}
           >
-            {photo.story && (
-              <p style={{ margin: 0, fontFamily: "var(--font-elevated)", fontSize: 16, lineHeight: 1.6, whiteSpace: "pre-line" }}>{photo.story}</p>
-            )}
+            {/* his words if there are any, or else what's in the frame; on a short screen the settings come first */}
+            <p style={{ margin: 0, fontFamily: "var(--font-elevated)", fontSize: 16, lineHeight: 1.6, whiteSpace: "pre-line", order: short ? 1 : 0 }}>{photo.story ?? photo.alt}</p>
 
             <div>
               <div style={{ ...MONO, fontSize: 11, color: t.sub, marginBottom: 8 }}>Capture</div>
               <div style={{ fontFamily: "var(--font-elevated)", fontSize: 19, fontWeight: 400, letterSpacing: "0.01em" }}>
                 {cameraName(exif) ?? "No camera details in this file"}
               </div>
-              <div style={{ fontSize: 12, color: t.sub, marginTop: 4, lineHeight: 1.4 }}>{exif.lens ?? (exif.camera && !exif.focal ? "Lens not recorded" : "")}</div>
+              <div style={{ fontSize: 12, color: t.sub, marginTop: 4, lineHeight: 1.4 }}>{lensName(exif) ?? (exif.camera && !exif.focal ? "Lens not recorded" : "")}</div>
             </div>
 
             {/* Only what the file itself records */}
@@ -588,7 +594,7 @@ export default function Lightbox({
               }}
             >
               {stats.filter(([, v]) => v).map(([label, value]) => (
-                <div key={label} style={{ background: isDark ? "rgba(10,9,15,0.82)" : "rgba(252,250,246,0.9)", padding: "12px 14px" }}>
+                <div key={label} style={{ background: isDark ? "rgba(10,9,15,0.82)" : "rgba(252,250,246,0.9)", padding: short ? "5px 12px" : "12px 14px" }}>
                   <div style={{ ...MONO, fontSize: 11, color: t.sub }}>{label}</div>
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
@@ -597,7 +603,7 @@ export default function Lightbox({
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -6 }}
                       transition={{ duration: 0.25 }}
-                      style={{ fontFamily: "var(--font-elevated)", fontSize: 20, marginTop: 4, fontVariantNumeric: "tabular-nums" }}
+                      style={{ fontFamily: "var(--font-elevated)", fontSize: short ? 16 : 20, marginTop: short ? 0 : 4, fontVariantNumeric: "tabular-nums" }}
                     >
                       {value}
                     </motion.div>
@@ -652,6 +658,27 @@ export default function Lightbox({
           </motion.aside>
         )}
       </AnimatePresence>
+
+      {/* The chapter's last photo leads on to the next chapter */}
+      {next && index === items.length - 1 && !(panelOpen && !beside) && (
+        <Link
+          href={`/photography/${next.id}`}
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: "absolute",
+            right: beside && panelOpen ? PANEL_W + 8 : 20,
+            bottom: STRIP_H + 12,
+            padding: "12px 18px",
+            borderRadius: 999,
+            fontSize: 15,
+            color: t.bg,
+            background: t.ink,
+            textDecoration: "none",
+          }}
+        >
+          Next chapter: {next.title} →
+        </Link>
+      )}
 
       {/* Filmstrip */}
       <div

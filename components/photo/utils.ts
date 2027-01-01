@@ -95,30 +95,35 @@ export function cameraName(exif: PhotoExif): string | undefined {
   return CAMERA_NAMES[exif.camera] ?? exif.camera;
 }
 
-/** From 0.3 s a camera counts in tenths, not fractions: 0.6 s as a fraction rounded to 1/2. */
-const slow = (s: number) => s >= 0.3;
+/** Lenses whose files name the mount or article number rather than the maker. */
+const LENS_NAMES: Record<string, string> = {
+  "24-70mm F2.8 DG DN | Art 019": "Sigma 24-70mm f/2.8 DG DN Art",
+  "70-200mm F2.8 DG DN OS | Sports 023": "Sigma 70-200mm f/2.8 DG DN OS Sports",
+  "SAMYANG AF 35mm F2.8": "Samyang AF 35mm f/2.8",
+  "NIKKOR Z 24-70mm f/4 S": "Nikkor Z 24-70mm f/4 S",
+  "NIKKOR Z 50mm f/1.8 S": "Nikkor Z 50mm f/1.8 S",
+};
 
-export function formatShutter(s?: number): string | undefined {
-  if (!s) return undefined;
-  return slow(s) ? `${Number(s.toFixed(1))}″` : `1/${Math.round(1 / s)}`;
+export function lensName({ lens }: PhotoExif): string | undefined {
+  return lens && (LENS_NAMES[lens] ?? lens);
+}
+
+/** "20 s", "1/250 s", or "49 × 4 s" for a stack. From 0.3 s in tenths, as cameras count: 0.6 s as a fraction rounded to 1/2. */
+export function formatShutter({ shutter: s, frames }: PhotoExif): string | undefined {
+  return s ? `${frames ? `${frames} × ` : ""}${s >= 0.3 ? Number(s.toFixed(1)) : `1/${Math.round(1 / s)}`} s` : undefined;
 }
 
 export function formatAperture(f?: number): string | undefined {
-  return f ? `ƒ/${Number(f.toFixed(1))}` : undefined;
+  return f ? `f/${Number(f.toFixed(1))}` : undefined;
 }
 
 export function formatFocal(mm?: number): string | undefined {
-  return mm ? `${Math.round(mm)}mm` : undefined;
+  return mm ? `${Math.round(mm)} mm` : undefined;
 }
 
 /** How a photo was taken, in one line, from what its file records: "20 s, f/2.8, ISO 400, 26 mm". */
-export function exposureLine({ shutter, aperture, iso, focal, frames }: PhotoExif): string | undefined {
-  const parts = [
-    shutter && `${frames ? `${frames} × ` : ""}${slow(shutter) ? Number(shutter.toFixed(1)) : `1/${Math.round(1 / shutter)}`} s`,
-    aperture && `f/${Number(aperture.toFixed(1))}`,
-    iso && `ISO ${iso}`,
-    focal && `${Math.round(focal)} mm`,
-  ].filter(Boolean);
+export function exposureLine(exif: PhotoExif): string | undefined {
+  const parts = [formatShutter(exif), formatAperture(exif.aperture), exif.iso && `ISO ${exif.iso}`, formatFocal(exif.focal)].filter(Boolean);
   return parts.length ? parts.join(", ") : undefined;
 }
 

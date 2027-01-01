@@ -308,6 +308,7 @@ export default function CategoryPageClient({ section, next }: { section: Section
             isDark={isDark}
             onIndex={(index) => setOpen((o) => (o ? { ...o, index } : o))}
             onClose={() => setOpen(null)}
+            next={next}
           />
         )}
       </AnimatePresence>
